@@ -1,0 +1,67 @@
+@startuml
+left to right direction
+skinparam packageStyle rectangle
+
+actor "Пользователь" as User
+actor "Гость\n(Неавторизованный)" as Guest
+
+actor "Администратор" as Admin
+actor "Менеджер магазина" as Manager
+actor "Курьер" as Courier
+
+usecase "Просмотреть каталог товаров" as ViewCatalog
+usecase "Просмотреть отзывы" as ViewReviews
+usecase "Авторизоваться" as Login
+usecase "Зарегистрироваться" as Register
+
+usecase "Управлять корзиной\n(Добавить/Удалить)" as ManageCart
+usecase "Управлять адресами\nдоставки" as ManageAddresses
+usecase "Оформить заказ" as PlaceOrder
+usecase "Просмотреть историю\nсвоих заказов" as ViewOrders
+usecase "Оставить отзыв" as LeaveReview
+usecase "Выйти из аккаунта" as Logout
+
+usecase "Управлять каталогом\n(Цены, скидки, меры)" as ManageProducts
+usecase "Управлять заказами\nмагазина (Сборка)" as ProcessOrders
+usecase "Удалить/Скрыть отзыв" as DeleteReview
+
+usecase "Управлять списком\nмагазинов (Адреса, площадь)" as ManageStores
+usecase "Управлять ролями\nи сотрудниками" as ManageRoles
+
+usecase "Просматривать доступные\nзаказы на доставку" as ViewDeliveries
+usecase "Обновлять статус доставки\n(В пути, Доставлен)" as UpdateDeliveryStatus
+
+' Связи для Гостя
+Guest -- ViewCatalog
+Guest -- ViewReviews
+Guest -- Login
+Register .> Login : <<extend>>
+
+' Связи для Пользователя
+User -- ViewCatalog
+User -- ViewReviews
+User -- ManageCart
+User -- ManageAddresses
+User -- PlaceOrder
+User -- ViewOrders
+User -- LeaveReview
+User -- Logout
+
+' Связи для Менеджера
+ViewCatalog -- Manager
+ViewReviews -- Manager
+ProcessOrders -- Manager
+ManageProducts -- Manager
+DeleteReview -- Manager
+
+' Связи для Администратора
+ManageStores -- Admin
+ManageRoles -- Admin
+ManageProducts -- Admin
+DeleteReview -- Admin
+
+' Связи для Курьера
+ViewDeliveries -- Courier
+UpdateDeliveryStatus -- Courier
+
+@enduml
