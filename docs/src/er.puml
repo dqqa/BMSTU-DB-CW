@@ -8,10 +8,7 @@ entity "Пользователь" as User {
   Почта
   Логин
   Хеш пароля
-  Баланс
-  Роль
 }
-' Роли: Администратор, Менеджер магазина, Обычный пользователь
 
 entity "Адрес" as Address {
   id <<key>>
@@ -53,7 +50,6 @@ entity "Курьер" as Courier {
   id <<key>>
   ФИО
   Телефон
-  Вид транспорта
 }
 
 entity "Заказ" as Order {
@@ -79,6 +75,15 @@ entity "Позиция заказа" as OrderItem {
   Количество
 }
 
+entity "Менеджер" as Manager {
+  id <<key>>
+  Дата найма
+}
+
+entity "Товар в магазине" as StoreProduct {
+  id <<key>>
+  Количество
+}
 
 relationship "имеет" as user_address {
 }
@@ -114,6 +119,16 @@ relationship "назначается" as order_courier {
 relationship "доставляется\nна" as order_address {
 }
 
+relationship "имеет" as store_manager {
+}
+relationship "является" as manager_user {
+}
+relationship "является" as courier_user {
+}
+relationship "содержит" as storeprod_store {
+}
+relationship "содержит" as storeprod_prod {
+}
 
 User -1- user_address
 user_address =N= Address
@@ -156,5 +171,20 @@ order_courier =N= Order
 
 Address -1- order_address
 order_address =N= Order
+
+Store -1- store_manager
+store_manager =N= Manager
+
+User -1- manager_user
+manager_user -1- Manager
+
+User -1- courier_user
+courier_user -1- Courier
+
+Store -1- storeprod_store
+storeprod_store =N= StoreProduct
+
+Product -1- storeprod_prod
+storeprod_prod =N= StoreProduct
 
 @endchen
