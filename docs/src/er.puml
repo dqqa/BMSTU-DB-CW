@@ -1,0 +1,160 @@
+@startchen
+left to right direction
+skinparam backgroundColor white
+
+entity "Пользователь" as User {
+  id <<key>>
+  ФИО
+  Почта
+  Логин
+  Хеш пароля
+  Баланс
+  Роль
+}
+' Роли: Администратор, Менеджер магазина, Обычный пользователь
+
+entity "Адрес" as Address {
+  id <<key>>
+  Город
+  Улица
+  Дом
+  Квартира
+  Индекс
+}
+
+entity "Магазин" as Store {
+  id <<key>>
+  Адрес
+  Площадь
+  Телефон
+}
+
+entity "Товар" as Product {
+  id <<key>>
+  Наименование
+  Цена
+  Мера
+  Скидка
+}
+
+entity "Категория" as Category {
+  id <<key>>
+  Наименование
+}
+
+entity "Отзыв" as Review {
+  id <<key>>
+  Текст
+  Рейтинг
+  Дата
+}
+
+entity "Курьер" as Courier {
+  id <<key>>
+  ФИО
+  Телефон
+  Вид транспорта
+}
+
+entity "Заказ" as Order {
+  id <<key>>
+  Вид выдачи
+  Статус
+  Дата создания
+  Дата доставки
+}
+
+entity "Корзина" as Cart {
+  id <<key>>
+  Дата создания
+}
+
+entity "Позиция корзины" as CartItem {
+  id <<key>>
+  Количество
+}
+
+entity "Позиция заказа" as OrderItem {
+  id <<key>>
+  Количество
+}
+
+
+relationship "имеет" as user_address {
+}
+relationship "оставляет" as user_review {
+}
+relationship "оформляет" as user_order {
+}
+relationship "владеет" as user_cart {
+}
+
+relationship "выполняет" as store_order {
+}
+relationship "нанимает" as store_courier {
+}
+
+relationship "включает" as category_product {
+}
+
+relationship "получает" as product_review {
+}
+relationship "добавляется\nв" as product_cartitem {
+}
+relationship "заказывается\nв" as product_orderitem {
+}
+
+relationship "содержит" as cart_cartitem {
+}
+relationship "содержит" as order_orderitem {
+}
+
+relationship "назначается" as order_courier {
+}
+relationship "доставляется\nна" as order_address {
+}
+
+
+User -1- user_address
+user_address =N= Address
+
+User -1- user_review
+user_review =N= Review
+
+User -1- user_order
+user_order =N= Order
+
+User -1- user_cart
+user_cart -1- Cart
+
+Store -1- store_order
+store_order =N= Order
+
+Store -1- store_courier
+store_courier =N= Courier
+
+Category -1- category_product
+category_product =N= Product
+
+Product -1- product_review
+product_review =N= Review
+
+Product -1- product_cartitem
+product_cartitem =N= CartItem
+
+Product -1- product_orderitem
+product_orderitem =N= OrderItem
+
+Cart -1- cart_cartitem
+cart_cartitem =N= CartItem
+
+Order -1- order_orderitem
+order_orderitem =N= OrderItem
+
+Courier -1- order_courier
+order_courier =N= Order
+
+Address -1- order_address
+order_address =N= Order
+
+@endchen
