@@ -53,6 +53,8 @@ ViewReviews -- Manager
 ProcessOrders -- Manager
 ManageProducts -- Manager
 DeleteReview -- Manager
+ViewDeliveries -- Manager
+UpdateDeliveryStatus -- Manager
 
 ' Связи для Администратора
 ManageStores -- Admin
