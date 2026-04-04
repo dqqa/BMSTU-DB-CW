@@ -97,7 +97,7 @@
 ![](./docs/img/bpmn_register.png)
 
 ## Оформление заказа
-![](./docs/img/bpmn_buy_product.png)
+![](./docs/img/bpmn_place_order.png)
 
 ## Оставление отзыва
 ![](./docs/img/bpmn_make_review.png)
