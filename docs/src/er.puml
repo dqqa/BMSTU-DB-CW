@@ -8,7 +8,9 @@ entity "Пользователь" as User {
   Почта
   Логин
   Хеш пароля
+  Роль
 }
+' Роль: 'customer', 'courier', 'manager', 'admin'
 
 entity "Адрес" as Address {
   id <<key>>
@@ -58,6 +60,7 @@ entity "Заказ" as Order {
   Статус
   Дата создания
   Дата доставки
+  Оплата до
 }
 
 entity "Корзина" as Cart {
