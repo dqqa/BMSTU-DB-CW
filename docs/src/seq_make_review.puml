@@ -1,0 +1,129 @@
+@startuml
+title Оставление отзыва на товар
+
+skinparam backgroundColor white
+skinparam participantPadding 10
+skinparam boxPadding 10
+/'skinparam style strictuml'/
+autonumber
+
+actor "Пользователь" as User
+
+box "Веб-приложение [ASP.NET Core MVC]" #LightGray
+    participant "UI\n(Razor Views)" as UI
+    participant "Controllers" as Controllers
+    participant "Business Logic" as BusinessLogic
+    participant "Data Access" as DataAccess
+end box
+
+database "PostgreSQL" as DB
+
+== Основной сценарий ==
+
+User -> UI : Открывает страницу\nтовара
+activate UI
+UI -> Controllers : Запрос страницы\nтовара
+activate Controllers
+
+Controllers -> BusinessLogic : Запрос на получение\nинформации о товаре
+activate BusinessLogic
+Controllers -> BusinessLogic : Запрос на получение\nотзывов товара
+activate BusinessLogic
+
+BusinessLogic -> DataAccess : Получить отзывы\nпо идентификатору\nтовара
+activate DataAccess
+DataAccess -> DB : Получить отзывы\nпо идентификатору\nтовара
+activate DB
+DB --> DataAccess : Список отзывов
+deactivate DB
+DataAccess --> BusinessLogic : Список отзывов
+deactivate DataAccess
+deactivate BusinessLogic
+
+Controllers -> BusinessLogic : Запрос на получение\nсредней оценки товара
+activate BusinessLogic
+BusinessLogic -> BusinessLogic : Вычислить среднее\nпо оценкам отзывов товара
+BusinessLogic --> Controllers : Средняя оценка
+deactivate BusinessLogic
+deactivate Controllers
+
+Controllers -> UI : Данные товара с отзывами\nи средней оценкой
+UI -> UI : Передаёт ViewModel\nтовара
+UI --> User : Отображает страницу\ntовара с формой\nотзыва
+deactivate UI
+
+User -> UI : Выбирает оценку\nи пишет текст отзыва
+activate UI
+UI -> Controllers : Публикует отзыв
+activate Controllers
+UI -> Controllers : Данные отзыва\n(оценка, текст)
+activate Controllers
+Controllers -> BusinessLogic : Запрос на сохранение\nотзыва
+activate BusinessLogic
+
+BusinessLogic -> DataAccess : Проверить наличие отзыва\nот этого пользователя\nна этот товар
+activate DataAccess
+DataAccess -> DB : Получить отзыв по\nидентификаторам\nпользователя и товара
+activate DB
+DB --> DataAccess : Отзыв не найден
+deactivate DB
+deactivate DataAccess
+BusinessLogic -> BusinessLogic : Отзыв отсутствует
+
+BusinessLogic -> DataAccess : Запрос на сохранение\nотзыва
+activate DataAccess
+DataAccess -> DB : Записать новый отзыв
+activate DB
+DB --> DataAccess : Идентификатор отзыва
+deactivate DB
+DataAccess --> BusinessLogic : Идентификатор отзыва
+deactivate DataAccess
+deactivate BusinessLogic
+
+Controllers -> BusinessLogic : Запрос на пересчёт\nсредней оценки товара
+activate BusinessLogic
+BusinessLogic -> DataAccess : Вызвать функцию\nпересчёта средней оценки
+activate DataAccess
+DataAccess -> DB : Вычислить среднее по оценкам
+activate DB
+DB --> DataAccess : Новая средняя оценка
+deactivate DB
+DataAccess --> BusinessLogic : Новая средняя оценка
+deactivate DataAccess
+BusinessLogic --> Controllers : Данные о товаре с\nновой средней оценкой
+deactivate BusinessLogic
+
+Controllers -> UI : Данные товара с новым\nотзывом и средней оценкой
+UI -> UI : Передаёт обновлённую\nViewModel товара
+UI --> User : Страница товара\nс опубликованным отзывом\nи обновлённой средней\nоценкой
+deactivate Controllers
+deactivate UI
+
+== Альт. 1: Пользователь уже оставлял отзыв ==
+
+User -> UI : Выбирает оценку\nи пишет текст отзыва
+activate UI
+UI -> Controllers : Публикует отзыв
+activate Controllers
+UI -> Controllers : Данные отзыва\n(оценка, текст)
+activate Controllers
+Controllers -> BusinessLogic : Запрос на сохранение\nотзыва
+activate BusinessLogic
+
+BusinessLogic -> DataAccess : Проверить наличие отзыва\nот этого пользователя\nна этот товар
+activate DataAccess
+DataAccess -> DB : Получить отзыв по\nидентификаторам\nпользователя и товара
+activate DB
+DB --> DataAccess : Отзыв найден
+deactivate DB
+DataAccess -> BusinessLogic : Отзыв уже существует
+deactivate DataAccess
+
+BusinessLogic --> Controllers : Ошибка: отзыв\nуже опубликован
+deactivate BusinessLogic
+Controllers --> UI : Страница с сообщением\nоб ошибке
+UI --> User : Отображает форму\nс сообщением об ошибке
+deactivate Controllers
+deactivate UI
+
+@enduml

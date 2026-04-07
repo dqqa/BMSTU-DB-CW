@@ -1,0 +1,24 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Context.puml
+
+title Система управления сетью супермаркетов. Уровень L1
+
+top to bottom direction
+
+Person(guest, "Гость", "Незарегистрированный посетитель. Просматривает каталог, отзывы.")
+Person(user, "Пользователь", "Зарегистрированный покупатель. Покупает товары, оставляет отзывы.")
+Person(manager, "Менеджер", "Сотрудник магазина. Управляет каталогом и заказами.")
+Person(admin, "Администратор", "Технический администратор. Управляет магазинами и пользователями.")
+Person(courier, "Курьер", "Курьер доставки. Доставляет заказы клиентам.")
+
+System_Boundary(supermarket, "Supermarket") {
+    System(supermarket_system, "Supermarket", "Веб-приложение для управления сетью супермаркетов.")
+}
+
+Rel(guest, supermarket_system, "Просматривает каталог, отзывы, авторизуется", "HTTP")
+Rel(user, supermarket_system, "Покупает товары, управляет корзиной и адресами, оформляет заказы, оставляет отзывы", "HTTP")
+Rel(manager, supermarket_system, "Управляет каталогом, обрабатывает заказы, управляет доставкой", "HTTP")
+Rel(admin, supermarket_system, "Управляет магазинами, сотрудниками и ролями", "HTTP")
+Rel(courier, supermarket_system, "Просматривает заказы, обновляет статус доставки", "HTTP")
+
+@enduml

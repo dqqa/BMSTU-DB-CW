@@ -1,0 +1,154 @@
+// Перечисления (Enums)
+Enum user_role {
+  customer
+  courier
+  manager
+  admin
+}
+
+Enum delivery_type {
+  pickup
+  courier
+}
+
+Enum order_status {
+  pending
+  confirmed
+  preparing
+  out_for_delivery
+  delivered
+  cancelled
+}
+
+// Таблицы
+Table users {
+  id bigserial [pk]
+  fio varchar(255) [not null]
+  email varchar(255) [unique, not null]
+  login varchar(100) [unique, not null]
+  password_hash varchar(255) [not null]
+  role user_role [default: 'customer', not null]
+  // created_at timestamp [default: `now()`]
+  
+  Note: 'Пользователь'
+}
+
+Table addresses {
+  id bigserial [pk]
+  user_id bigint [ref: > users.id, not null]
+  city varchar(100)
+  street varchar(255)
+  house varchar(20)
+  apartment varchar(20)
+  postal_code varchar(10)
+  
+  Note: 'Адрес (привязан к пользователю 1:N)'
+}
+
+Table categories {
+  id bigserial [pk]
+  name varchar(100) [unique, not null]
+  
+  Note: 'Категория'
+}
+
+Table stores {
+  id bigserial [pk]
+  address varchar(100)
+  area decimal(10,2)
+  phone_num varchar(20)
+  
+  Note: 'Магазин (поле "Адрес" нормализовано в address_id)'
+}
+
+Table products {
+  id bigserial [pk]
+  name varchar(255) [not null]
+  price decimal(10,2) [not null]
+  units varchar(50)
+  discount decimal(5,2) [default: 0.0, not null]
+  category_id bigint [ref: - categories.id, not null]
+  
+  Note: 'Товар'
+}
+
+Table store_products {
+  id bigserial [pk]
+  product_id bigint [ref: > products.id, not null]
+  store_id bigint [ref: > stores.id, not null]
+  count float [default: 0, not null]
+  
+  Note: 'Товар в магазине (остатки)'
+}
+
+Table carts {
+  id bigserial [pk]
+  created_at timestamp [default: `now()`]
+  user_id bigint [ref: > users.id, unique, not null]
+  
+  Note: 'Корзина (связь 1:1 с пользователем)'
+}
+
+Table cart_items {
+  id bigserial [pk]
+  item_id bigint [ref: > products.id, not null]
+  cart_id bigint [ref: > carts.id, not null]
+  count float [default: 1, not null]
+  
+  Note: 'Позиция корзины'
+}
+
+Table orders {
+  id bigserial [pk]
+  status order_status [default: 'pending', not null]
+  created_at timestamp [default: `now()`]
+  deliver_at timestamp
+  delivery_type delivery_type [not null]
+  user_id bigint [ref: > users.id, not null]
+  address_id bigint [ref: > addresses.id, not null]
+  courier_id bigint [ref: > couriers.id, null]
+  store_id bigint [ref: > stores.id, not null]
+  // pay_before timestamp
+  
+  Note: 'Заказ'
+}
+
+Table order_items {
+  id bigserial [pk]
+  item_id bigint [ref: > products.id, not null]
+  order_id bigint [ref: > orders.id, not null]
+  count float [default: 1, not null]
+  
+  Note: 'Позиция заказа'
+}
+
+Table reviews {
+  id bigserial [pk]
+  text text
+  rating integer [not null, check: `rating BETWEEN 1 AND 5`]
+  created_at timestamp [default: `now()`]
+  user_id bigint [ref: > users.id, not null]
+  item_id bigint [ref: > products.id, not null]
+  
+  Note: 'Отзыв'
+}
+
+Table couriers {
+  id bigserial [pk]
+  fio varchar(255)
+  phone varchar(20)
+  user_id bigint [ref: - users.id, unique, not null]
+  // store_id bigint [ref: > stores.id, not null]
+  // is_active boolean [default: true]
+  
+  Note: 'Курьер (расширение пользователя 1:1)'
+}
+
+Table managers {
+  id bigserial [pk]
+  hired_at date
+  store_id bigint [ref: > stores.id, not null]
+  user_id bigint [ref: > users.id, unique, not null]
+  
+  Note: 'Менеджер (расширение пользователя 1:1)'
+}

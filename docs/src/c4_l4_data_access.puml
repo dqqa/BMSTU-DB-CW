@@ -1,0 +1,437 @@
+@startuml
+title Компонент доступа к данным (DataAccess)
+title UML диаграмма классов (L4)
+
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+top to bottom direction
+
+' Repo Interfaces
+interface IUserRepository {
+    +GetUserByIdAsync(userId) : Task<User?>
+    +GetUserByEmailAsync(email) : Task<User?>
+    +GetUserByLoginAsync(login) : Task<User?>
+    +InsertUserAsync(user) : Task<int>
+    +UpdateUserAsync(user) : Task
+}
+
+interface IAddressRepository {
+    +GetAddressByIdAsync(addressId) : Task<Address?>
+    +GetAddressesByUserIdAsync(userId) : Task<List<Address>>
+    +InsertAddressAsync(address) : Task<int>
+    +UpdateAddressAsync(address) : Task
+    +DeleteAddressAsync(addressId) : Task
+}
+
+interface ICategoryRepository {
+    +GetCategoryByIdAsync(categoryId) : Task<Category?>
+    +GetCategoriesAsync() : Task<List<Category>>
+    +InsertCategoryAsync(category) : Task<int>
+    +UpdateCategoryAsync(category) : Task
+    +DeleteCategoryAsync(categoryId) : Task
+}
+
+interface IStoreRepository {
+    +GetStoreByIdAsync(storeId) : Task<Store?>
+    +GetStoresAsync() : Task<List<Store>>
+    +InsertStoreAsync(store) : Task<int>
+    +UpdateStoreAsync(store) : Task
+    +DeleteStoreAsync(storeId) : Task
+}
+
+interface IProductRepository {
+    +GetProductByIdAsync(productId) : Task<Product?>
+    +GetProductsAsync() : Task<List<Product>>
+    +GetProductsByCategoryAsync(categoryId) : Task<List<Product>>
+    +InsertProductAsync(product) : Task<int>
+    +UpdateProductAsync(product) : Task
+    +DeleteProductAsync(productId) : Task
+}
+
+interface IStoreProductRepository {
+    +GetStoreProductAsync(storeId, productId) : Task<StoreProduct?>
+    +GetProductsByStoreAsync(storeId) : Task<List<StoreProduct>>
+    +GetStoresByProductAsync(productId) : Task<List<StoreProduct>>
+    +InsertStoreProductAsync(storeProduct) : Task<int>
+    +UpdateStoreProductAsync(storeProduct) : Task
+    +DeleteStoreProductAsync(storeId, productId) : Task
+}
+
+interface ICartRepository {
+    +GetCartByUserIdAsync(userId) : Task<Cart?>
+    +InsertCartAsync(cart) : Task<int>
+    +UpdateCartAsync(cart) : Task
+}
+
+interface ICartItemRepository {
+    +GetCartItemByIdAsync(itemId) : Task<CartItem?>
+    +GetCartItemsByCartAsync(cartId) : Task<List<CartItem>>
+    +InsertCartItemAsync(item) : Task<int>
+    +UpdateCartItemAsync(item) : Task
+    +DeleteCartItemAsync(itemId) : Task
+}
+
+interface IOrderRepository {
+    +GetOrderByIdAsync(orderId) : Task<Order?>
+    +GetOrdersByUserIdAsync(userId) : Task<List<Order>>
+    +GetOrdersByStoreAsync(storeId) : Task<List<Order>>
+    +InsertOrderAsync(order) : Task<int>
+    +UpdateOrderAsync(order) : Task
+}
+
+interface IOrderItemRepository {
+    +GetOrderItemByIdAsync(itemId) : Task<OrderItem?>
+    +GetOrderItemsByOrderAsync(orderId) : Task<List<OrderItem>>
+    +InsertOrderItemAsync(item) : Task<int>
+    +UpdateOrderItemAsync(item) : Task
+}
+
+interface IReviewRepository {
+    +GetReviewByIdAsync(reviewId) : Task<Review?>
+    +GetReviewsByProductAsync(productId) : Task<List<Review>>
+    +GetReviewByUserAndProductAsync(userId, productId) : Task<Review?>
+    +InsertReviewAsync(review) : Task<int>
+    +UpdateReviewAsync(review) : Task
+    +DeleteReviewAsync(reviewId) : Task
+}
+
+interface ICourierRepository {
+    +GetCourierByIdAsync(courierId) : Task<Courier?>
+    +GetCourierByUserIdAsync(userId) : Task<Courier?>
+    +InsertCourierAsync(courier) : Task<int>
+    +UpdateCourierAsync(courier) : Task
+}
+
+interface IManagerRepository {
+    +GetManagerByIdAsync(managerId) : Task<Manager?>
+    +GetManagerByUserIdAsync(userId) : Task<Manager?>
+    +InsertManagerAsync(manager) : Task<int>
+    +UpdateManagerAsync(manager) : Task
+}
+
+interface ICacheRepository {
+    +GetAsync<T>(key) : Task<T?>
+    +SetAsync<T>(key, value, expiry) : Task
+    +RemoveAsync(key) : Task
+}
+
+' Entities
+class UserEntity {
+    +UserId : int
+    +Fio : string
+    +Email : string
+    +Login : string
+    +PasswordHash : string
+    +Role : UserRole
+    
+    +Addresses : List<AddressEntity>
+    +Cart : CartEntity
+    +Orders : List<OrderEntity>
+    +Reviews : List<ReviewEntity>
+}
+
+class AddressEntity {
+    +AddressId : int
+    +UserId : int
+    +City : string
+    +Street : string
+    +House : string
+    +Apartment : string
+    +PostalCode : string
+    
+    +User : UserEntity
+    +Orders : List<OrderEntity>
+}
+
+class CategoryEntity {
+    +CategoryId : int
+    +Name : string
+    
+    +Products : List<ProductEntity>
+}
+
+class StoreEntity {
+    +StoreId : int
+    +Address : string
+    +Area : decimal
+    +PhoneNum : string
+    
+    +StoreProducts : List<StoreProductEntity>
+    +Orders : List<OrderEntity>
+    +Managers : List<ManagerEntity>
+}
+
+class ProductEntity {
+    +ProductId : int
+    +CategoryId : int
+    +Name : string
+    +Price : decimal
+    +Units : string
+    +Discount : decimal
+    
+    +Category : CategoryEntity
+    +StoreProducts : List<StoreProductEntity>
+    +Reviews : List<ReviewEntity>
+}
+
+class StoreProductEntity {
+    +StoreId : int
+    +ProductId : int
+    +Count : float
+    
+    +Store : StoreEntity
+    +Product : ProductEntity
+}
+
+class CartEntity {
+    +CartId : int
+    +UserId : int
+    +CreatedAt : DateTime
+    
+    +User : UserEntity
+    +Items : List<CartItemEntity>
+}
+
+class CartItemEntity {
+    +ItemId : int
+    +CartId : int
+    +ProductId : int
+    +Count : float
+    
+    +Cart : CartEntity
+    +Product : ProductEntity
+}
+
+class OrderEntity {
+    +OrderId : int
+    +UserId : int
+    +StoreId : int
+    +AddressId : int
+    +CourierId : int
+    +Status : OrderStatus
+    +DeliveryType : DeliveryType
+    +CreatedAt : DateTime
+    +DeliverAt : DateTime
+    
+    +User : UserEntity
+    +Store : StoreEntity
+    +Address : AddressEntity
+    +Courier : CourierEntity
+    +Items : List<OrderItemEntity>
+}
+
+class OrderItemEntity {
+    +ItemId : int
+    +OrderId : int
+    +ProductId : int
+    +Count : float
+    
+    +Order : OrderEntity
+    +Product : ProductEntity
+}
+
+class ReviewEntity {
+    +ReviewId : int
+    +UserId : int
+    +ProductId : int
+    +Text : string
+    +Rating : int
+    +CreatedAt : DateTime
+    
+    +User : UserEntity
+    +Product : ProductEntity
+}
+
+class CourierEntity {
+    +CourierId : int
+    +UserId : int
+    +Fio : string
+    +Phone : string
+    
+    +User : UserEntity
+    +Orders : List<OrderEntity>
+}
+
+class ManagerEntity {
+    +ManagerId : int
+    +UserId : int
+    +StoreId : int
+    +HiredAt : DateTime
+    
+    +User : UserEntity
+    +Store : StoreEntity
+}
+
+' Repos
+class UserRepository {
+    +GetUserByIdAsync(userId) : Task<User?>
+    +GetUserByEmailAsync(email) : Task<User?>
+    +GetUserByLoginAsync(login) : Task<User?>
+    +InsertUserAsync(user) : Task<int>
+    +UpdateUserAsync(user) : Task
+}
+
+class AddressRepository {
+    +GetAddressByIdAsync(addressId) : Task<Address?>
+    +GetAddressesByUserIdAsync(userId) : Task<List<Address>>
+    +InsertAddressAsync(address) : Task<int>
+    +UpdateAddressAsync(address) : Task
+    +DeleteAddressAsync(addressId) : Task
+}
+
+class CategoryRepository {
+    +GetCategoryByIdAsync(categoryId) : Task<Category?>
+    +GetCategoriesAsync() : Task<List<Category>>
+    +InsertCategoryAsync(category) : Task<int>
+    +UpdateCategoryAsync(category) : Task
+    +DeleteCategoryAsync(categoryId) : Task
+}
+
+class StoreRepository {
+    +GetStoreByIdAsync(storeId) : Task<Store?>
+    +GetStoresAsync() : Task<List<Store>>
+    +InsertStoreAsync(store) : Task<int>
+    +UpdateStoreAsync(store) : Task
+    +DeleteStoreAsync(storeId) : Task
+}
+
+class ProductRepository {
+    +GetProductByIdAsync(productId) : Task<Product?>
+    +GetProductsAsync() : Task<List<Product>>
+    +GetProductsByCategoryAsync(categoryId) : Task<List<Product>>
+    +InsertProductAsync(product) : Task<int>
+    +UpdateProductAsync(product) : Task
+    +DeleteProductAsync(productId) : Task
+}
+
+class StoreProductRepository {
+    +GetStoreProductAsync(storeId, productId) : Task<StoreProduct?>
+    +GetProductsByStoreAsync(storeId) : Task<List<StoreProduct>>
+    +GetStoresByProductAsync(productId) : Task<List<StoreProduct>>
+    +InsertStoreProductAsync(storeProduct) : Task<int>
+    +UpdateStoreProductAsync(storeProduct) : Task
+    +DeleteStoreProductAsync(storeId, productId) : Task
+}
+
+class CartRepository {
+    +GetCartByUserIdAsync(userId) : Task<Cart?>
+    +InsertCartAsync(cart) : Task<int>
+    +UpdateCartAsync(cart) : Task
+}
+
+class CartItemRepository {
+    +GetCartItemByIdAsync(itemId) : Task<CartItem?>
+    +GetCartItemsByCartAsync(cartId) : Task<List<CartItem>>
+    +InsertCartItemAsync(item) : Task<int>
+    +UpdateCartItemAsync(item) : Task
+    +DeleteCartItemAsync(itemId) : Task
+}
+
+class OrderRepository {
+    +GetOrderByIdAsync(orderId) : Task<Order?>
+    +GetOrdersByUserIdAsync(userId) : Task<List<Order>>
+    +GetOrdersByStoreAsync(storeId) : Task<List<Order>>
+    +InsertOrderAsync(order) : Task<int>
+    +UpdateOrderAsync(order) : Task
+}
+
+class OrderItemRepository {
+    +GetOrderItemByIdAsync(itemId) : Task<OrderItem?>
+    +GetOrderItemsByOrderAsync(orderId) : Task<List<OrderItem>>
+    +InsertOrderItemAsync(item) : Task<int>
+    +UpdateOrderItemAsync(item) : Task
+}
+
+class ReviewRepository {
+    +GetReviewByIdAsync(reviewId) : Task<Review?>
+    +GetReviewsByProductAsync(productId) : Task<List<Review>>
+    +GetReviewByUserAndProductAsync(userId, productId) : Task<Review?>
+    +InsertReviewAsync(review) : Task<int>
+    +UpdateReviewAsync(review) : Task
+    +DeleteReviewAsync(reviewId) : Task
+}
+
+class CourierRepository {
+    +GetCourierByIdAsync(courierId) : Task<Courier?>
+    +GetCourierByUserIdAsync(userId) : Task<Courier?>
+    +InsertCourierAsync(courier) : Task<int>
+    +UpdateCourierAsync(courier) : Task
+}
+
+class ManagerRepository {
+    +GetManagerByIdAsync(managerId) : Task<Manager?>
+    +GetManagerByUserIdAsync(userId) : Task<Manager?>
+    +InsertManagerAsync(manager) : Task<int>
+    +UpdateManagerAsync(manager) : Task
+}
+
+class CacheRepository {
+    +GetAsync<T>(key) : Task<T?>
+    +SetAsync<T>(key, value, expiry) : Task
+    +RemoveAsync(key) : Task
+}
+
+' Repo -> Repo Interface
+UserRepository ..|> IUserRepository
+AddressRepository ..|> IAddressRepository
+CategoryRepository ..|> ICategoryRepository
+StoreRepository ..|> IStoreRepository
+ProductRepository ..|> IProductRepository
+StoreProductRepository ..|> IStoreProductRepository
+CartRepository ..|> ICartRepository
+CartItemRepository ..|> ICartItemRepository
+OrderRepository ..|> IOrderRepository
+OrderItemRepository ..|> IOrderItemRepository
+ReviewRepository ..|> IReviewRepository
+CourierRepository ..|> ICourierRepository
+ManagerRepository ..|> IManagerRepository
+CacheRepository ..|> ICacheRepository
+
+' Repo -> Entity
+UserRepository ..> UserEntity : использует
+AddressRepository ..> AddressEntity : использует
+CategoryRepository ..> CategoryEntity : использует
+StoreRepository ..> StoreEntity : использует
+ProductRepository ..> ProductEntity : использует
+StoreProductRepository ..> StoreProductEntity : использует
+CartRepository ..> CartEntity : использует
+CartItemRepository ..> CartItemEntity : использует
+OrderRepository ..> OrderEntity : использует
+OrderItemRepository ..> OrderItemEntity : использует
+ReviewRepository ..> ReviewEntity : использует
+CourierRepository ..> CourierEntity : использует
+ManagerRepository ..> ManagerEntity : использует
+
+' Entity -> Entity
+UserEntity -- AddressEntity
+UserEntity -- CartEntity
+UserEntity -- OrderEntity
+UserEntity -- ReviewEntity
+
+AddressEntity -- OrderEntity
+
+CategoryEntity -- ProductEntity
+
+StoreEntity -- StoreProductEntity
+StoreEntity -- OrderEntity
+StoreEntity -- ManagerEntity
+
+ProductEntity -- StoreProductEntity
+ProductEntity -- ReviewEntity
+
+CartEntity -- CartItemEntity
+
+CartItemEntity -- ProductEntity
+
+OrderEntity -- CourierEntity
+OrderEntity -- OrderItemEntity
+
+OrderItemEntity -- ProductEntity
+
+ReviewEntity -- ProductEntity
+
+CourierEntity -- OrderEntity
+
+ManagerEntity -- StoreEntity
+
+@enduml

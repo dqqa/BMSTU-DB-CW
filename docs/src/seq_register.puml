@@ -1,0 +1,117 @@
+@startuml
+title Регистрация пользователя
+
+skinparam backgroundColor white
+skinparam participantPadding 10
+skinparam boxPadding 10
+/'skinparam style strictuml'/
+autonumber
+
+actor "Пользователь" as User
+
+box "Веб-приложение [ASP.NET Core MVC]" #LightGray
+    participant "UI\n(Razor Views)" as UI
+    participant "Controllers" as Controllers
+    participant "Business Logic" as BusinessLogic
+    participant "Data Access" as DataAccess
+end box
+
+database "PostgreSQL" as DB
+
+== Основной сценарий ==
+
+User -> UI : Открывает страницу регистрации
+activate UI
+UI -> Controllers : Запрос страницы регистрации
+activate Controllers
+UI --> User : Отображает форму\n(ФИО, email,\nдата рождения, пароль)
+deactivate UI
+
+User -> UI : Заполняет и отправляет форму
+activate UI
+UI -> Controllers : Данные формы регистрации
+activate Controllers
+Controllers -> BusinessLogic : Зарегистрировать пользователя\n(пользователь, пароль)
+activate BusinessLogic
+
+BusinessLogic -> DataAccess : Проверить существование email
+activate DataAccess
+DataAccess -> DB : Получить пользователя по email
+activate DB
+DB --> DataAccess : Пользователь не найден
+DataAccess --> BusinessLogic : Email свободен
+deactivate DB
+deactivate DataAccess
+
+BusinessLogic -> BusinessLogic : Проверить надёжность пароля
+BusinessLogic -> BusinessLogic : Хешировать пароль
+
+BusinessLogic -> DataAccess : Сохранить пользователя
+activate DataAccess
+DataAccess -> DB : Записать нового пользователя
+activate DB
+DB --> DataAccess : Пользователь сохранён
+deactivate DB
+DataAccess --> BusinessLogic : Данные сохранённого пользователя
+BusinessLogic --> Controllers : Пользователь зарегистрирован
+deactivate DataAccess
+deactivate BusinessLogic
+
+Controllers -> Controllers : Авторизовать пользователя
+Controllers -> UI : Перенаправить на главную страницу
+deactivate Controllers
+UI --> User : Отобразить главную страницу
+deactivate UI
+
+== Альт. 1: Email уже существует ==
+
+User -> UI : Заполняет и отправляет форму
+activate UI
+UI -> Controllers : Данные формы регистрации
+activate Controllers
+Controllers -> BusinessLogic : Зарегистрировать пользователя
+activate BusinessLogic
+
+BusinessLogic -> DataAccess : Проверить существование email
+activate DataAccess
+DataAccess -> DB : Получить пользователя по email
+activate DB
+DB --> DataAccess : Пользователь найден
+deactivate DB
+DataAccess --> BusinessLogic : Email уже существует
+deactivate DataAccess
+
+BusinessLogic --> Controllers : Ошибка: пользователь с\nтаким email уже зарегистрирован
+deactivate BusinessLogic
+Controllers --> UI : Форма с сообщением об ошибке
+UI --> User : Отображает форму\nс сообщением об ошибке
+deactivate UI
+deactivate Controllers
+
+== Альт. 2: Пароль не соответствует требованиям ==
+
+User -> UI : Заполняет и отправляет форму
+activate UI
+UI -> Controllers : Данные формы регистрации
+activate Controllers
+Controllers -> BusinessLogic : Зарегистрировать пользователя
+activate BusinessLogic
+
+BusinessLogic -> DataAccess : Проверить существование email
+activate DataAccess
+DataAccess -> DB : Получить пользователя по email
+activate DB
+DB --> DataAccess : Пользователь не найден
+deactivate DB
+DataAccess --> BusinessLogic : Email свободен
+deactivate DataAccess
+
+BusinessLogic -> BusinessLogic : Проверить надёжность пароля
+BusinessLogic --> Controllers : Ошибка: пароль не\nсоответствует требованиям
+deactivate BusinessLogic
+Controllers --> UI : Форма с требованиями к паролю
+UI --> User : Отображает форму\nс требованиями к паролю
+deactivate UI
+deactivate Controllers
+
+@enduml

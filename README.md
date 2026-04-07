@@ -102,3 +102,43 @@
 
 ## Оставление отзыва
 ![](./docs/img/bpmn_make_review.png)
+
+# Описание типа приложения
+Тип: Web MPA
+Бэкенд: C#
+Фронтенд: HTML + CSS + JS
+СУБД: PostgreSQL
+Для взаимодействия фронтенд и бэкенд частей используется REST API.
+
+# Нотация C4
+
+## Уровни L1 и L2
+![Уровень L1](./docs/img/c4_l1.png)
+![Уровень L2](./docs/img/c4_l2.png)
+
+## Уровень L3
+![Уровень L3](./docs/img/c4_l3.png)
+
+## Уровень L4
+
+### Компонент доступа к данным
+![Уровень L4](./docs/img/c4_l4_data_access.svg)
+
+### Компонент с бизнес логикой
+![Уровень L4](./docs/img/c4_l4_business_logic.svg)
+
+# Диаграммы последовательностей
+
+TODO
+
+## Регистрация пользователя
+![](./docs/img/seq_register.svg)
+
+## Оформление заказа
+![](./docs/img/seq_place_order.png)
+
+## Оставление отзыва
+![](./docs/img/seq_make_review.svg)
+
+# Диаграмма базы данных
+![](./docs/img/db_diagram.svg)
