@@ -24,6 +24,8 @@ User -> UI : Открывает страницу регистрации
 activate UI
 UI -> Controllers : Запрос страницы регистрации
 activate Controllers
+Controllers --> UI : Страница регистрации
+deactivate Controllers
 UI --> User : Отображает форму\n(ФИО, email,\nдата рождения, пароль)
 deactivate UI
 
@@ -39,8 +41,8 @@ activate DataAccess
 DataAccess -> DB : Получить пользователя по email
 activate DB
 DB --> DataAccess : Пользователь не найден
-DataAccess --> BusinessLogic : Email свободен
 deactivate DB
+DataAccess --> BusinessLogic : Email свободен
 deactivate DataAccess
 
 BusinessLogic -> BusinessLogic : Проверить надёжность пароля
