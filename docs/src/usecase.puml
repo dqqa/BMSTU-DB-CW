@@ -31,13 +31,11 @@ usecase "Управлять ролями\nи сотрудниками" as Manage
 usecase "Просматривать доступные\nзаказы на доставку" as ViewDeliveries
 usecase "Обновлять статус доставки\n(В пути, Доставлен)" as UpdateDeliveryStatus
 
-' Связи для Гостя
 Guest -- ViewCatalog
 Guest -- ViewReviews
 Guest -- Login
 Register .> Login : <<extend>>
 
-' Связи для Пользователя
 User -- ViewCatalog
 User -- ViewReviews
 User -- ManageCart
@@ -47,7 +45,6 @@ User -- ViewOrders
 User -- LeaveReview
 User -- Logout
 
-' Связи для Менеджера
 ViewCatalog -- Manager
 ViewReviews -- Manager
 ProcessOrders -- Manager
@@ -55,15 +52,16 @@ ManageProducts -- Manager
 DeleteReview -- Manager
 ViewDeliveries -- Manager
 UpdateDeliveryStatus -- Manager
+Logout -- Manager
 
-' Связи для Администратора
 ManageStores -- Admin
 ManageRoles -- Admin
 ManageProducts -- Admin
 DeleteReview -- Admin
+Logout -- Admin
 
-' Связи для Курьера
 ViewDeliveries -- Courier
 UpdateDeliveryStatus -- Courier
+Logout -- Courier
 
 @enduml
