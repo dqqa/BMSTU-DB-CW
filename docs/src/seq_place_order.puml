@@ -1,0 +1,208 @@
+@startuml
+title Оформление заказа товаров
+
+skinparam backgroundColor white
+skinparam participantPadding 10
+skinparam boxPadding 10
+skinparam style strictuml
+autonumber
+
+actor "Пользователь" as User
+
+box "Веб-приложение [ASP.NET Core MVC]" #LightGray
+    participant "UI\n(Razor Views)" as UI
+    participant "Controllers" as Controllers
+    participant "Business Logic" as BusinessLogic
+    participant "Data Access" as DataAccess
+end box
+
+database "PostgreSQL" as DB
+
+== Основной сценарий ==
+
+User -> UI : Нажимает кнопку\n"Оформить заказ"
+activate UI
+UI -> Controllers : Запрос на оформление заказа
+activate Controllers
+Controllers -> BusinessLogic : Получить список магазинов,\nгде есть все товары корзины
+activate BusinessLogic
+
+BusinessLogic -> DataAccess : Запросить список магазинов\nи их остатки
+activate DataAccess
+DataAccess -> DB : Извлечь список магазинов,\nих продуктов и корзину
+activate DB
+DB --> DataAccess : Список магазинов и товаров
+deactivate DB
+DataAccess --> BusinessLogic : Список магазинов и товаров
+deactivate DataAccess
+
+BusinessLogic -> BusinessLogic : Найти магазины,\nв которых есть все товары
+BusinessLogic --> Controllers : Список подходящих магазинов
+deactivate BusinessLogic
+
+Controllers --> UI : Список доступных магазинов
+deactivate Controllers
+UI --> User : Отображает форму\nвыбора магазина
+
+User -> UI : Выбирает магазин
+activate UI
+UI --> User : Форма выбора доставки\nи адреса
+
+User -> UI : Выбирает адрес\nи вид выдачи
+activate UI
+UI -> Controllers : Нажата кнопка\n"Подтвердить заказ"
+activate Controllers
+
+Controllers -> Controllers : Проверка авторизации\nпользователя
+
+Controllers -> BusinessLogic : Запрос на создание\nнового заказа
+activate BusinessLogic
+
+BusinessLogic -> DataAccess : Создать запись заказа\n(статус: Pending)
+activate DataAccess
+DataAccess -> DB : Создать запись в таблице\nЗаказы
+activate DB
+DB --> DataAccess : Идентификатор заказа
+deactivate DB
+DataAccess --> BusinessLogic : ID созданного заказа
+deactivate DataAccess
+
+BusinessLogic -> DataAccess : Уменьшить количество товаров\nкорзины в магазине
+activate DataAccess
+DataAccess -> DB : Уменьшить количество товаров в\nтаблице Товары в магазине
+activate DB
+DB --> DataAccess : Успех
+deactivate DB
+DataAccess --> BusinessLogic : Обновленное содержание магазинов
+deactivate DataAccess
+
+BusinessLogic -> DataAccess : Очистить корзину пользователя
+activate DataAccess
+DataAccess -> DB : Удалить товары корзины пользователя
+activate DB
+DB --> DataAccess : Успех
+deactivate DB
+DataAccess --> BusinessLogic : Корзина очищена
+deactivate DataAccess
+
+BusinessLogic --> Controllers : Данные созданного заказа
+deactivate BusinessLogic
+
+Controllers --> UI : Перенаправить пользователя\nна страницу оплаты
+deactivate Controllers
+UI --> User : Отображает страницу оплаты\n(таймер 10 минут)
+deactivate UI
+
+User -> UI : Оплатить заказ
+activate UI
+UI -> Controllers : Запрос на оплату
+activate Controllers
+
+Controllers -> BusinessLogic : Проверить валидность\nстатуса заказа
+activate BusinessLogic
+
+BusinessLogic -> DataAccess : Проверить статус заказа\nи время создания
+activate DataAccess
+DataAccess -> DB : Проверить валидность\nстатуса заказа
+activate DB
+DB --> DataAccess : Статус "Активен",\nвремя не истекло
+deactivate DB
+DataAccess --> BusinessLogic : Заказ валиден
+deactivate DataAccess
+
+BusinessLogic --> Controllers : Заказ валиден
+deactivate BusinessLogic
+
+Controllers -> BusinessLogic : Принять оплату заказа
+activate BusinessLogic
+
+BusinessLogic -> DataAccess : Запрос на обновление\nстатуса заказа
+activate DataAccess
+DataAccess -> DB : Обновить данные заказа\n(статус: Confirmed)
+activate DB
+DB --> DataAccess : Идентификатор заказа
+deactivate DB
+DataAccess --> BusinessLogic : Обновленный заказ
+deactivate DataAccess
+
+BusinessLogic --> Controllers : Успешное обновление
+deactivate BusinessLogic
+
+Controllers --> UI : Данные об успешном\nоформлении
+deactivate Controllers
+UI --> User : Отображает сообщение\nоб успешном оформлении
+deactivate UI
+
+== Альт. 1: Нет магазинов с полным ассортиментом ==
+
+User -> UI : Нажимает кнопку\n"Оформить заказ"
+activate UI
+UI -> Controllers : Запрос на оформление заказа
+activate Controllers
+Controllers -> BusinessLogic : Получить список магазинов
+activate BusinessLogic
+
+BusinessLogic -> DataAccess : Запросить список магазинов\nи их остатки
+activate DataAccess
+DataAccess -> DB : Извлечь список магазинов
+activate DB
+DB --> DataAccess : Список магазинов
+deactivate DB
+DataAccess --> BusinessLogic : Список магазинов
+deactivate DataAccess
+
+BusinessLogic -> BusinessLogic : Поиск магазинов\n(не найдено ни одного)
+BusinessLogic --> Controllers : Ошибка: магазины с полным\nассортиментом не найдены
+deactivate BusinessLogic
+
+Controllers --> UI : Сообщение об ошибке
+deactivate Controllers
+UI --> User : Отображает сообщение:\n"Нет магазинов, удовлетворяющих\nусловиям"
+deactivate UI
+
+== Альт. 2: Истекло время оформления заказа (Таймаут) ==
+
+User -> UI : Оплатить заказ\n(спустя > 10 минут)
+activate UI
+UI -> Controllers : Запрос на оплату
+activate Controllers
+
+Controllers -> BusinessLogic : Проверить валидность\nстатуса заказа
+activate BusinessLogic
+
+BusinessLogic -> DataAccess : Проверить статус заказа\nи время создания
+activate DataAccess
+DataAccess -> DB : Проверить валидность\nстатуса заказа
+activate DB
+DB --> DataAccess : Время истекло\n(или статус "Отменен")
+deactivate DB
+DataAccess --> BusinessLogic : Время истекло
+deactivate DataAccess
+
+BusinessLogic -> DataAccess : Восстановить корзину\nпользователя
+activate DataAccess
+DataAccess -> DB : Скопировать товары из заказа\nв корзину пользователя
+activate DB
+DB --> DataAccess : Идентификатор корзины
+deactivate DB
+DataAccess --> BusinessLogic : Восстановленная корзина
+deactivate DataAccess
+
+BusinessLogic -> DataAccess : Восстановить товары в\nмагазине
+activate DataAccess
+DataAccess -> DB : Восстановить товары из заказа\nв таблицу Товары в магазине
+activate DB
+DB --> DataAccess : Успех
+deactivate DB
+DataAccess --> BusinessLogic : Товары в магазине\nвосстановлены
+deactivate DataAccess
+
+BusinessLogic --> Controllers : Ошибка: заказ неактивен
+deactivate BusinessLogic
+
+Controllers --> UI : Сообщение об ошибке
+deactivate Controllers
+UI --> User : Отображает сообщение:\n"Время оформления заказа\nистекло. Попробуйте снова."
+deactivate UI
+
+@enduml

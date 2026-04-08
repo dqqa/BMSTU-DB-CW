@@ -135,7 +135,7 @@ TODO
 ![](./docs/img/seq_register.svg)
 
 ## Оформление заказа
-![](./docs/img/seq_place_order.png)
+![](./docs/img/seq_place_order.svg)
 
 ## Оставление отзыва
 ![](./docs/img/seq_make_review.svg)
