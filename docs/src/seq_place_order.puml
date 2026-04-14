@@ -43,10 +43,12 @@ deactivate BusinessLogic
 Controllers --> UI : Список доступных магазинов
 deactivate Controllers
 UI --> User : Отображает форму\nвыбора магазина
+deactivate UI
 
 User -> UI : Выбирает магазин
 activate UI
 UI --> User : Форма выбора доставки\nи адреса
+deactivate UI
 
 User -> UI : Выбирает адрес\nи вид выдачи
 activate UI
@@ -85,7 +87,7 @@ deactivate DB
 DataAccess --> BusinessLogic : Корзина очищена
 deactivate DataAccess
 
-BusinessLogic --> Controllers : Данные созданного заказа
+BusinessLogic --> Controllers : Данные созданного\nзаказа
 deactivate BusinessLogic
 
 Controllers --> UI : Перенаправить пользователя\nна страницу оплаты
@@ -109,12 +111,6 @@ DB --> DataAccess : Статус "Активен",\nвремя не истекл
 deactivate DB
 DataAccess --> BusinessLogic : Заказ валиден
 deactivate DataAccess
-
-BusinessLogic --> Controllers : Заказ валиден
-deactivate BusinessLogic
-
-Controllers -> BusinessLogic : Принять оплату заказа
-activate BusinessLogic
 
 BusinessLogic -> DataAccess : Запрос на обновление\nстатуса заказа
 activate DataAccess

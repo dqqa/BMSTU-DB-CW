@@ -25,50 +25,45 @@ activate UI
 UI -> Controllers : Запрос страницы\nтовара
 activate Controllers
 
-Controllers -> BusinessLogic : Запрос на получение\nинформации о товаре
-activate BusinessLogic
-Controllers -> BusinessLogic : Запрос на получение\nотзывов товара
+Controllers -> BusinessLogic : Запрос на получение\nинформации о товаре\nс отзывами
 activate BusinessLogic
 
-BusinessLogic -> DataAccess : Получить отзывы\nпо идентификатору\nтовара
+BusinessLogic -> DataAccess : Получить информацию\nпо идентификатору\nтовара
 activate DataAccess
-DataAccess -> DB : Получить отзывы\nпо идентификатору\nтовара
+DataAccess -> DB : Получить информацию\nпо идентификатору\nтовара
 activate DB
-DB --> DataAccess : Список отзывов
+DB --> DataAccess : Информация о товаре\nс отзывами
 deactivate DB
-DataAccess --> BusinessLogic : Список отзывов
+DataAccess --> BusinessLogic : Информация о товаре\nсо списком отзывов
 deactivate DataAccess
-deactivate BusinessLogic
 
-Controllers -> BusinessLogic : Запрос на получение\nсредней оценки товара
-activate BusinessLogic
 BusinessLogic -> BusinessLogic : Вычислить среднее\nпо оценкам отзывов товара
-BusinessLogic --> Controllers : Средняя оценка
+BusinessLogic --> Controllers : Средняя оценка, инфор-\nмация и отзывы о товаре
 deactivate BusinessLogic
-deactivate Controllers
 
 Controllers -> UI : Данные товара с отзывами\nи средней оценкой
+deactivate Controllers
 UI -> UI : Передаёт ViewModel\nтовара
-UI --> User : Отображает страницу\ntовара с формой\nотзыва
+UI --> User : Отображает страницу\nтовара с формой\nотзыва
 deactivate UI
 
 User -> UI : Выбирает оценку\nи пишет текст отзыва
 activate UI
 UI -> Controllers : Публикует отзыв
 activate Controllers
-UI -> Controllers : Данные отзыва\n(оценка, текст)
-activate Controllers
 Controllers -> BusinessLogic : Запрос на сохранение\nотзыва
 activate BusinessLogic
+BusinessLogic -> BusinessLogic : Валидировать текст отзыва
 
 BusinessLogic -> DataAccess : Проверить наличие отзыва\nот этого пользователя\nна этот товар
 activate DataAccess
+
 DataAccess -> DB : Получить отзыв по\nидентификаторам\nпользователя и товара
 activate DB
 DB --> DataAccess : Отзыв не найден
 deactivate DB
+DataAccess --> BusinessLogic : Отзыв не найден
 deactivate DataAccess
-BusinessLogic -> BusinessLogic : Отзыв отсутствует
 
 BusinessLogic -> DataAccess : Запрос на сохранение\nотзыва
 activate DataAccess
@@ -78,13 +73,10 @@ DB --> DataAccess : Идентификатор отзыва
 deactivate DB
 DataAccess --> BusinessLogic : Идентификатор отзыва
 deactivate DataAccess
-deactivate BusinessLogic
 
-Controllers -> BusinessLogic : Запрос на пересчёт\nсредней оценки товара
-activate BusinessLogic
-BusinessLogic -> DataAccess : Вызвать функцию\nпересчёта средней оценки
+BusinessLogic -> DataAccess : Пересчитать среднюю\nоценку
 activate DataAccess
-DataAccess -> DB : Вычислить среднее по оценкам
+DataAccess -> DB : Вычислить среднее\nпо оценкам
 activate DB
 DB --> DataAccess : Новая средняя оценка
 deactivate DB
@@ -93,7 +85,8 @@ deactivate DataAccess
 BusinessLogic --> Controllers : Данные о товаре с\nновой средней оценкой
 deactivate BusinessLogic
 
-Controllers -> UI : Данные товара с новым\nотзывом и средней оценкой
+Controllers --> UI : Данные товара с новым\nотзывом и средней оценкой
+deactivate Controllers
 UI -> UI : Передаёт обновлённую\nViewModel товара
 UI --> User : Страница товара\nс опубликованным отзывом\nи обновлённой средней\nоценкой
 deactivate Controllers
@@ -104,8 +97,6 @@ deactivate UI
 User -> UI : Выбирает оценку\nи пишет текст отзыва
 activate UI
 UI -> Controllers : Публикует отзыв
-activate Controllers
-UI -> Controllers : Данные отзыва\n(оценка, текст)
 activate Controllers
 Controllers -> BusinessLogic : Запрос на сохранение\nотзыва
 activate BusinessLogic
@@ -122,8 +113,8 @@ deactivate DataAccess
 BusinessLogic --> Controllers : Ошибка: отзыв\nуже опубликован
 deactivate BusinessLogic
 Controllers --> UI : Страница с сообщением\nоб ошибке
-UI --> User : Отображает форму\nс сообщением об ошибке
 deactivate Controllers
+UI --> User : Отображает форму\nс сообщением об ошибке
 deactivate UI
 
 @enduml
