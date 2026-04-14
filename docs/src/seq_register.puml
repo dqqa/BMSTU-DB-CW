@@ -55,8 +55,8 @@ activate DB
 DB --> DataAccess : Пользователь сохранён
 deactivate DB
 DataAccess --> BusinessLogic : Данные сохранённого пользователя
-BusinessLogic --> Controllers : Пользователь зарегистрирован
 deactivate DataAccess
+BusinessLogic --> Controllers : Пользователь зарегистрирован
 deactivate BusinessLogic
 
 Controllers -> Controllers : Авторизовать пользователя
@@ -83,12 +83,12 @@ deactivate DB
 DataAccess --> BusinessLogic : Email уже существует
 deactivate DataAccess
 
-BusinessLogic --> Controllers : Ошибка: пользователь с\nтаким email уже зарегистрирован
+BusinessLogic --> Controllers : Ошибка: пользователь с\nтаким email уже\nзарегистрирован
 deactivate BusinessLogic
 Controllers --> UI : Форма с сообщением об ошибке
+deactivate Controllers
 UI --> User : Отображает форму\nс сообщением об ошибке
 deactivate UI
-deactivate Controllers
 
 == Альт. 2: Пароль не соответствует требованиям ==
 
@@ -112,8 +112,8 @@ BusinessLogic -> BusinessLogic : Проверить надёжность пар�
 BusinessLogic --> Controllers : Ошибка: пароль не\nсоответствует требованиям
 deactivate BusinessLogic
 Controllers --> UI : Форма с требованиями к паролю
+deactivate Controllers
 UI --> User : Отображает форму\nс требованиями к паролю
 deactivate UI
-deactivate Controllers
 
 @enduml
