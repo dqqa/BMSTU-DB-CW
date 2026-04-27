@@ -1,5 +1,5 @@
 @startuml
-title Компонент доступа к данным (DataAccess)
+title Компонент доступа к данным
 title UML диаграмма классов (L4)
 
 skinparam classAttributeIconSize 0
@@ -8,105 +8,115 @@ top to bottom direction
 
 ' Repo Interfaces
 interface IUserRepository {
-    +GetUserByIdAsync(userId) : Task<User?>
-    +GetUserByEmailAsync(email) : Task<User?>
-    +GetUserByLoginAsync(login) : Task<User?>
-    +InsertUserAsync(user) : Task<int>
-    +UpdateUserAsync(user) : Task
+    +GetByIdAsync(userId) : Task<User?>
+    +EmailExistsAsync(email) : Task<bool>
+    +LoginExistsAsync(login) : Task<bool>
+    +GetByEmailAsync(email) : Task<User?>
+    +GetByLoginAsync(login) : Task<User?>
+    +AddAsync(user) : Task<User>
+    +UpdateAsync(user) : Task
 }
 
 interface IAddressRepository {
-    +GetAddressByIdAsync(addressId) : Task<Address?>
-    +GetAddressesByUserIdAsync(userId) : Task<List<Address>>
-    +InsertAddressAsync(address) : Task<int>
-    +UpdateAddressAsync(address) : Task
-    +DeleteAddressAsync(addressId) : Task
+    +GetByIdAsync(addressId) : Task<Address?>
+    +GetByUserIdAsync(userId) : Task<IReadOnlyCollection<Address>>
+    +AddAsync(address) : Task<Address>
+    +UpdateAsync(address) : Task
+    +DeleteAsync(addressId) : Task
 }
 
 interface ICategoryRepository {
-    +GetCategoryByIdAsync(categoryId) : Task<Category?>
-    +GetCategoriesAsync() : Task<List<Category>>
-    +InsertCategoryAsync(category) : Task<int>
-    +UpdateCategoryAsync(category) : Task
-    +DeleteCategoryAsync(categoryId) : Task
+    +GetByIdAsync(categoryId) : Task<Category?>
+    +GetCategoriesAsync() : Task<IReadOnlyCollection<Category>>
+    +AddAsync(category) : Task<Category>
+    +UpdateAsync(category) : Task
+    +DeleteAsync(categoryId) : Task
 }
 
 interface IStoreRepository {
-    +GetStoreByIdAsync(storeId) : Task<Store?>
-    +GetStoresAsync() : Task<List<Store>>
-    +InsertStoreAsync(store) : Task<int>
-    +UpdateStoreAsync(store) : Task
-    +DeleteStoreAsync(storeId) : Task
+    +GetByIdAsync(storeId) : Task<Store?>
+    +GetStoresAsync() : Task<IReadOnlyCollection<Store>>
+    +GetAllAsync() : Task<IReadOnlyCollection<Store>>
+    +AddAsync(store) : Task<Store>
+    +UpdateAsync(store) : Task
+    +DeleteAsync(storeId) : Task
 }
 
 interface IProductRepository {
-    +GetProductByIdAsync(productId) : Task<Product?>
-    +GetProductsAsync() : Task<List<Product>>
-    +GetProductsByCategoryAsync(categoryId) : Task<List<Product>>
-    +InsertProductAsync(product) : Task<int>
-    +UpdateProductAsync(product) : Task
-    +DeleteProductAsync(productId) : Task
+    +GetByIdAsync(productId) : Task<Product?>
+    +GetProductsAsync() : Task<IReadOnlyCollection<Product>>
+    +GetProductsByCategoryAsync(categoryId) : Task<IReadOnlyCollection<Product>>
+    +GetByIdsAsync(productIds) : Task<IReadOnlyCollection<Product>>
+    +AddAsync(product) : Task<Product>
+    +UpdateAsync(product) : Task
+    +DeleteAsync(productId) : Task
 }
 
 interface IStoreProductRepository {
     +GetStoreProductAsync(storeId, productId) : Task<StoreProduct?>
-    +GetProductsByStoreAsync(storeId) : Task<List<StoreProduct>>
-    +GetStoresByProductAsync(productId) : Task<List<StoreProduct>>
-    +InsertStoreProductAsync(storeProduct) : Task<int>
-    +UpdateStoreProductAsync(storeProduct) : Task
-    +DeleteStoreProductAsync(storeId, productId) : Task
+    +GetProductsByStoreAsync(storeId) : Task<IReadOnlyCollection<StoreProduct>>
+    +GetStoresByProductAsync(productId) : Task<IReadOnlyCollection<StoreProduct>>
+    +GetByProductIdsAsync(productIds) : Task<IReadOnlyCollection<StoreProduct>>
+    +AddAsync(storeProduct) : Task<StoreProduct>
+    +UpdateAsync(storeProduct) : Task
+    +DeleteAsync(storeId, productId) : Task
+    +DecreaseQuantitiesAsync(storeId, items) : Task
+    +IncreaseQuantitiesAsync(storeId, items) : Task
 }
 
 interface ICartRepository {
-    +GetCartByUserIdAsync(userId) : Task<Cart?>
-    +InsertCartAsync(cart) : Task<int>
-    +UpdateCartAsync(cart) : Task
+    +GetByUserIdAsync(userId) : Task<Cart?>
+    +AddAsync(cart) : Task<Cart>
+    +UpdateAsync(cart) : Task
+    +SaveAsync(cart) : Task
 }
 
 interface ICartItemRepository {
-    +GetCartItemByIdAsync(itemId) : Task<CartItem?>
-    +GetCartItemsByCartAsync(cartId) : Task<List<CartItem>>
-    +InsertCartItemAsync(item) : Task<int>
-    +UpdateCartItemAsync(item) : Task
-    +DeleteCartItemAsync(itemId) : Task
+    +GetByIdAsync(itemId) : Task<CartItem?>
+    +GetByCartIdAsync(cartId) : Task<IReadOnlyCollection<CartItem>>
+    +AddAsync(item) : Task<CartItem>
+    +UpdateAsync(item) : Task
+    +DeleteAsync(productId, cartId) : Task
 }
 
 interface IOrderRepository {
-    +GetOrderByIdAsync(orderId) : Task<Order?>
-    +GetOrdersByUserIdAsync(userId) : Task<List<Order>>
-    +GetOrdersByStoreAsync(storeId) : Task<List<Order>>
-    +InsertOrderAsync(order) : Task<int>
-    +UpdateOrderAsync(order) : Task
+    +AddAsync(order) : Task<Order>
+    +GetByIdAsync(orderId) : Task<Order?>
+    +GetByUserIdAsync(userId) : Task<IReadOnlyCollection<Order>>
+    +GetByStoreIdAsync(storeId) : Task<IReadOnlyCollection<Order>>
+    +UpdateAsync(order) : Task
 }
 
 interface IOrderItemRepository {
-    +GetOrderItemByIdAsync(itemId) : Task<OrderItem?>
-    +GetOrderItemsByOrderAsync(orderId) : Task<List<OrderItem>>
-    +InsertOrderItemAsync(item) : Task<int>
-    +UpdateOrderItemAsync(item) : Task
+    +GetByIdAsync(itemId) : Task<OrderItem?>
+    +GetByOrderIdAsync(orderId) : Task<IReadOnlyCollection<OrderItem>>
+    +AddAsync(item) : Task<OrderItem>
+    +UpdateAsync(item) : Task
 }
 
 interface IReviewRepository {
-    +GetReviewByIdAsync(reviewId) : Task<Review?>
-    +GetReviewsByProductAsync(productId) : Task<List<Review>>
-    +GetReviewByUserAndProductAsync(userId, productId) : Task<Review?>
-    +InsertReviewAsync(review) : Task<int>
-    +UpdateReviewAsync(review) : Task
-    +DeleteReviewAsync(reviewId) : Task
+    +GetByIdAsync(reviewId) : Task<Review?>
+    +GetByProductIdAsync(productId) : Task<IReadOnlyCollection<Review>>
+    +GetByUserAndProductAsync(userId, productId) : Task<Review?>
+    +AddAsync(review) : Task<Review>
+    +UpdateAsync(review) : Task
+    +DeleteAsync(reviewId) : Task
 }
 
 interface ICourierRepository {
-    +GetCourierByIdAsync(courierId) : Task<Courier?>
-    +GetCourierByUserIdAsync(userId) : Task<Courier?>
-    +InsertCourierAsync(courier) : Task<int>
-    +UpdateCourierAsync(courier) : Task
+    +GetByIdAsync(courierId) : Task<Courier?>
+    +GetByUserIdAsync(userId) : Task<Courier?>
+    +GetCouriersAsync() : Task<IReadOnlyCollection<Courier>>
+    +AddAsync(courier) : Task<Courier>
+    +UpdateAsync(courier) : Task
 }
 
 interface IManagerRepository {
-    +GetManagerByIdAsync(managerId) : Task<Manager?>
-    +GetManagerByUserIdAsync(userId) : Task<Manager?>
-    +InsertManagerAsync(manager) : Task<int>
-    +UpdateManagerAsync(manager) : Task
+    +GetByIdAsync(managerId) : Task<Manager?>
+    +GetByUserIdAsync(userId) : Task<Manager?>
+    +GetByStoreIdAsync(storeId) : Task<IReadOnlyCollection<Manager>>
+    +AddAsync(manager) : Task<Manager>
+    +UpdateAsync(manager) : Task
 }
 
 interface ICacheRepository {
@@ -115,15 +125,43 @@ interface ICacheRepository {
     +RemoveAsync(key) : Task
 }
 
+interface ITransactionManager {
+    +ExecuteAsync(action) : Task
+    +ExecuteAsync<T>(action) : Task<T>
+}
+
 ' Entities
+class SupermarketDbContext {
+    +Users : DbSet<UserEntity>
+    +Addresses : DbSet<AddressEntity>
+    +Categories : DbSet<CategoryEntity>
+    +Stores : DbSet<StoreEntity>
+    +Products : DbSet<ProductEntity>
+    +StoreProducts : DbSet<StoreProductEntity>
+    +Carts : DbSet<CartEntity>
+    +CartItems : DbSet<CartItemEntity>
+    +Orders : DbSet<OrderEntity>
+    +OrderItems : DbSet<OrderItemEntity>
+    +Reviews : DbSet<ReviewEntity>
+    +Couriers : DbSet<CourierEntity>
+    +Managers : DbSet<ManagerEntity>
+}
+
+class RedisConnection {
+    +Endpoint : string
+    +Database : int
+}
+
 class UserEntity {
-    +UserId : int
-    +Fio : string
+    +Id : long
+    +CreatedAtUtc : DateTime
+    +FullName : string
     +Email : string
     +Login : string
     +PasswordHash : string
     +Role : UserRole
-    
+    +Phone : string
+
     +Addresses : List<AddressEntity>
     +Cart : CartEntity
     +Orders : List<OrderEntity>
@@ -131,88 +169,89 @@ class UserEntity {
 }
 
 class AddressEntity {
-    +AddressId : int
-    +UserId : int
+    +Id : long
+    +UserId : long
     +City : string
     +Street : string
     +House : string
     +Apartment : string
     +PostalCode : string
-    
+
     +User : UserEntity
     +Orders : List<OrderEntity>
 }
 
 class CategoryEntity {
-    +CategoryId : int
+    +Id : long
     +Name : string
-    
+
     +Products : List<ProductEntity>
 }
 
 class StoreEntity {
-    +StoreId : int
+    +Id : long
     +Address : string
     +Area : decimal
-    +PhoneNum : string
-    
+    +PhoneNumber : string
+
     +StoreProducts : List<StoreProductEntity>
     +Orders : List<OrderEntity>
     +Managers : List<ManagerEntity>
 }
 
 class ProductEntity {
-    +ProductId : int
-    +CategoryId : int
+    +Id : long
+    +CategoryId : long
     +Name : string
     +Price : decimal
     +Units : string
     +Discount : decimal
-    
+
     +Category : CategoryEntity
     +StoreProducts : List<StoreProductEntity>
     +Reviews : List<ReviewEntity>
 }
 
 class StoreProductEntity {
-    +StoreId : int
-    +ProductId : int
-    +Count : float
-    
+    +StoreId : long
+    +ProductId : long
+    +Quantity : double
+
     +Store : StoreEntity
     +Product : ProductEntity
 }
 
 class CartEntity {
-    +CartId : int
-    +UserId : int
-    +CreatedAt : DateTime
-    
+    +Id : long
+    +UserId : long
+    +CreatedAtUtc : DateTime
+
     +User : UserEntity
     +Items : List<CartItemEntity>
 }
 
 class CartItemEntity {
-    +ItemId : int
-    +CartId : int
-    +ProductId : int
-    +Count : float
-    
+    +Id : long
+    +CartId : long
+    +ProductId : long
+    +Quantity : double
+
     +Cart : CartEntity
     +Product : ProductEntity
 }
 
 class OrderEntity {
-    +OrderId : int
-    +UserId : int
-    +StoreId : int
-    +AddressId : int
-    +CourierId : int
+    +Id : long
+    +UserId : long
+    +StoreId : long
+    +AddressId : long
+    +CourierId : long
     +Status : OrderStatus
     +DeliveryType : DeliveryType
-    +CreatedAt : DateTime
-    +DeliverAt : DateTime
-    
+    +CreatedAtUtc : DateTime
+    +PayBeforeUtc : DateTime
+    +DeliverAtUtc : DateTime
+
     +User : UserEntity
     +Store : StoreEntity
     +Address : AddressEntity
@@ -221,155 +260,246 @@ class OrderEntity {
 }
 
 class OrderItemEntity {
-    +ItemId : int
-    +OrderId : int
-    +ProductId : int
-    +Count : float
-    
+    +Id : long
+    +OrderId : long
+    +ProductId : long
+    +ProductName : string
+    +Quantity : double
+    +UnitPrice : decimal
+    +Discount : decimal
+
     +Order : OrderEntity
     +Product : ProductEntity
 }
 
 class ReviewEntity {
-    +ReviewId : int
-    +UserId : int
-    +ProductId : int
+    +Id : long
+    +UserId : long
+    +ProductId : long
     +Text : string
     +Rating : int
-    +CreatedAt : DateTime
-    
+    +CreatedAtUtc : DateTime
+
     +User : UserEntity
     +Product : ProductEntity
 }
 
 class CourierEntity {
-    +CourierId : int
-    +UserId : int
-    
+    +Id : long
+    +UserId : long
+
     +User : UserEntity
     +Orders : List<OrderEntity>
 }
 
 class ManagerEntity {
-    +ManagerId : int
-    +UserId : int
-    +StoreId : int
-    +HiredAt : DateTime
-    
+    +Id : long
+    +UserId : long
+    +StoreId : long
+    +HiredAtUtc : DateTime
+
     +User : UserEntity
     +Store : StoreEntity
 }
 
+class EntityMapper {
+    +ToDomain(entity) : DomainEntity
+    +ToEntity(entity) : DataAccessEntity
+}
+
 ' Repos
 class UserRepository {
-    +GetUserByIdAsync(userId) : Task<User?>
-    +GetUserByEmailAsync(email) : Task<User?>
-    +GetUserByLoginAsync(login) : Task<User?>
-    +InsertUserAsync(user) : Task<int>
-    +UpdateUserAsync(user) : Task
+    -dbContext : SupermarketDbContext
+    +GetByIdAsync(userId) : Task<User?>
+    +EmailExistsAsync(email) : Task<bool>
+    +LoginExistsAsync(login) : Task<bool>
+    +GetByEmailAsync(email) : Task<User?>
+    +GetByLoginAsync(login) : Task<User?>
+    +AddAsync(user) : Task<User>
+    +UpdateAsync(user) : Task
 }
 
 class AddressRepository {
-    +GetAddressByIdAsync(addressId) : Task<Address?>
-    +GetAddressesByUserIdAsync(userId) : Task<List<Address>>
-    +InsertAddressAsync(address) : Task<int>
-    +UpdateAddressAsync(address) : Task
-    +DeleteAddressAsync(addressId) : Task
+    -dbContext : SupermarketDbContext
+    +GetByIdAsync(addressId) : Task<Address?>
+    +GetByUserIdAsync(userId) : Task<IReadOnlyCollection<Address>>
+    +AddAsync(address) : Task<Address>
+    +UpdateAsync(address) : Task
+    +DeleteAsync(addressId) : Task
 }
 
 class CategoryRepository {
-    +GetCategoryByIdAsync(categoryId) : Task<Category?>
-    +GetCategoriesAsync() : Task<List<Category>>
-    +InsertCategoryAsync(category) : Task<int>
-    +UpdateCategoryAsync(category) : Task
-    +DeleteCategoryAsync(categoryId) : Task
+    -dbContext : SupermarketDbContext
+    +GetByIdAsync(categoryId) : Task<Category?>
+    +GetCategoriesAsync() : Task<IReadOnlyCollection<Category>>
+    +AddAsync(category) : Task<Category>
+    +UpdateAsync(category) : Task
+    +DeleteAsync(categoryId) : Task
 }
 
 class StoreRepository {
-    +GetStoreByIdAsync(storeId) : Task<Store?>
-    +GetStoresAsync() : Task<List<Store>>
-    +InsertStoreAsync(store) : Task<int>
-    +UpdateStoreAsync(store) : Task
-    +DeleteStoreAsync(storeId) : Task
+    -dbContext : SupermarketDbContext
+    +GetByIdAsync(storeId) : Task<Store?>
+    +GetStoresAsync() : Task<IReadOnlyCollection<Store>>
+    +GetAllAsync() : Task<IReadOnlyCollection<Store>>
+    +AddAsync(store) : Task<Store>
+    +UpdateAsync(store) : Task
+    +DeleteAsync(storeId) : Task
 }
 
 class ProductRepository {
-    +GetProductByIdAsync(productId) : Task<Product?>
-    +GetProductsAsync() : Task<List<Product>>
-    +GetProductsByCategoryAsync(categoryId) : Task<List<Product>>
-    +InsertProductAsync(product) : Task<int>
-    +UpdateProductAsync(product) : Task
-    +DeleteProductAsync(productId) : Task
+    -dbContext : SupermarketDbContext
+    +GetByIdAsync(productId) : Task<Product?>
+    +GetProductsAsync() : Task<IReadOnlyCollection<Product>>
+    +GetProductsByCategoryAsync(categoryId) : Task<IReadOnlyCollection<Product>>
+    +GetByIdsAsync(productIds) : Task<IReadOnlyCollection<Product>>
+    +AddAsync(product) : Task<Product>
+    +UpdateAsync(product) : Task
+    +DeleteAsync(productId) : Task
 }
 
 class StoreProductRepository {
+    -dbContext : SupermarketDbContext
     +GetStoreProductAsync(storeId, productId) : Task<StoreProduct?>
-    +GetProductsByStoreAsync(storeId) : Task<List<StoreProduct>>
-    +GetStoresByProductAsync(productId) : Task<List<StoreProduct>>
-    +InsertStoreProductAsync(storeProduct) : Task<int>
-    +UpdateStoreProductAsync(storeProduct) : Task
-    +DeleteStoreProductAsync(storeId, productId) : Task
+    +GetProductsByStoreAsync(storeId) : Task<IReadOnlyCollection<StoreProduct>>
+    +GetStoresByProductAsync(productId) : Task<IReadOnlyCollection<StoreProduct>>
+    +GetByProductIdsAsync(productIds) : Task<IReadOnlyCollection<StoreProduct>>
+    +AddAsync(storeProduct) : Task<StoreProduct>
+    +UpdateAsync(storeProduct) : Task
+    +DeleteAsync(storeId, productId) : Task
+    +DecreaseQuantitiesAsync(storeId, items) : Task
+    +IncreaseQuantitiesAsync(storeId, items) : Task
 }
 
 class CartRepository {
-    +GetCartByUserIdAsync(userId) : Task<Cart?>
-    +InsertCartAsync(cart) : Task<int>
-    +UpdateCartAsync(cart) : Task
+    -dbContext : SupermarketDbContext
+    +GetByUserIdAsync(userId) : Task<Cart?>
+    +AddAsync(cart) : Task<Cart>
+    +UpdateAsync(cart) : Task
+    +SaveAsync(cart) : Task
 }
 
 class CartItemRepository {
-    +GetCartItemByIdAsync(itemId) : Task<CartItem?>
-    +GetCartItemsByCartAsync(cartId) : Task<List<CartItem>>
-    +InsertCartItemAsync(item) : Task<int>
-    +UpdateCartItemAsync(item) : Task
-    +DeleteCartItemAsync(itemId) : Task
+    -dbContext : SupermarketDbContext
+    +GetByIdAsync(itemId) : Task<CartItem?>
+    +GetByCartIdAsync(cartId) : Task<IReadOnlyCollection<CartItem>>
+    +AddAsync(item) : Task<CartItem>
+    +UpdateAsync(item) : Task
+    +DeleteAsync(productId, cartId) : Task
 }
 
 class OrderRepository {
-    +GetOrderByIdAsync(orderId) : Task<Order?>
-    +GetOrdersByUserIdAsync(userId) : Task<List<Order>>
-    +GetOrdersByStoreAsync(storeId) : Task<List<Order>>
-    +InsertOrderAsync(order) : Task<int>
-    +UpdateOrderAsync(order) : Task
+    -dbContext : SupermarketDbContext
+    +AddAsync(order) : Task<Order>
+    +GetByIdAsync(orderId) : Task<Order?>
+    +GetByUserIdAsync(userId) : Task<IReadOnlyCollection<Order>>
+    +GetByStoreIdAsync(storeId) : Task<IReadOnlyCollection<Order>>
+    +UpdateAsync(order) : Task
 }
 
 class OrderItemRepository {
-    +GetOrderItemByIdAsync(itemId) : Task<OrderItem?>
-    +GetOrderItemsByOrderAsync(orderId) : Task<List<OrderItem>>
-    +InsertOrderItemAsync(item) : Task<int>
-    +UpdateOrderItemAsync(item) : Task
+    -dbContext : SupermarketDbContext
+    +GetByIdAsync(itemId) : Task<OrderItem?>
+    +GetByOrderIdAsync(orderId) : Task<IReadOnlyCollection<OrderItem>>
+    +AddAsync(item) : Task<OrderItem>
+    +UpdateAsync(item) : Task
 }
 
 class ReviewRepository {
-    +GetReviewByIdAsync(reviewId) : Task<Review?>
-    +GetReviewsByProductAsync(productId) : Task<List<Review>>
-    +GetReviewByUserAndProductAsync(userId, productId) : Task<Review?>
-    +InsertReviewAsync(review) : Task<int>
-    +UpdateReviewAsync(review) : Task
-    +DeleteReviewAsync(reviewId) : Task
+    -dbContext : SupermarketDbContext
+    +GetByIdAsync(reviewId) : Task<Review?>
+    +GetByProductIdAsync(productId) : Task<IReadOnlyCollection<Review>>
+    +GetByUserAndProductAsync(userId, productId) : Task<Review?>
+    +AddAsync(review) : Task<Review>
+    +UpdateAsync(review) : Task
+    +DeleteAsync(reviewId) : Task
 }
 
 class CourierRepository {
-    +GetCourierByIdAsync(courierId) : Task<Courier?>
-    +GetCourierByUserIdAsync(userId) : Task<Courier?>
-    +InsertCourierAsync(courier) : Task<int>
-    +UpdateCourierAsync(courier) : Task
+    -dbContext : SupermarketDbContext
+    +GetByIdAsync(courierId) : Task<Courier?>
+    +GetByUserIdAsync(userId) : Task<Courier?>
+    +GetCouriersAsync() : Task<IReadOnlyCollection<Courier>>
+    +AddAsync(courier) : Task<Courier>
+    +UpdateAsync(courier) : Task
 }
 
 class ManagerRepository {
-    +GetManagerByIdAsync(managerId) : Task<Manager?>
-    +GetManagerByUserIdAsync(userId) : Task<Manager?>
-    +InsertManagerAsync(manager) : Task<int>
-    +UpdateManagerAsync(manager) : Task
+    -dbContext : SupermarketDbContext
+    +GetByIdAsync(managerId) : Task<Manager?>
+    +GetByUserIdAsync(userId) : Task<Manager?>
+    +GetByStoreIdAsync(storeId) : Task<IReadOnlyCollection<Manager>>
+    +AddAsync(manager) : Task<Manager>
+    +UpdateAsync(manager) : Task
 }
 
-class CacheRepository {
+class RedisCacheRepository {
     +GetAsync<T>(key) : Task<T?>
     +SetAsync<T>(key, value, expiry) : Task
     +RemoveAsync(key) : Task
 }
 
-' Repo -> Repo Interface
+class EfTransactionManager {
+    -dbContext : SupermarketDbContext
+    +ExecuteAsync(action) : Task
+    +ExecuteAsync<T>(action) : Task<T>
+}
+
+' Cached Repos
+class CachedCategoryRepository {
+    -inner : ICategoryRepository
+    -cache : ICacheRepository
+    +GetByIdAsync(categoryId) : Task<Category?>
+    +GetCategoriesAsync() : Task<IReadOnlyCollection<Category>>
+    +AddAsync(category) : Task<Category>
+    +UpdateAsync(category) : Task
+    +DeleteAsync(categoryId) : Task
+}
+
+class CachedProductRepository {
+    -inner : IProductRepository
+    -cache : ICacheRepository
+    +GetByIdAsync(productId) : Task<Product?>
+    +GetProductsAsync() : Task<IReadOnlyCollection<Product>>
+    +GetProductsByCategoryAsync(categoryId) : Task<IReadOnlyCollection<Product>>
+    +GetByIdsAsync(productIds) : Task<IReadOnlyCollection<Product>>
+    +AddAsync(product) : Task<Product>
+    +UpdateAsync(product) : Task
+    +DeleteAsync(productId) : Task
+}
+
+class CachedStoreProductRepository {
+    -inner : IStoreProductRepository
+    -cache : ICacheRepository
+    +GetStoreProductAsync(storeId, productId) : Task<StoreProduct?>
+    +GetProductsByStoreAsync(storeId) : Task<IReadOnlyCollection<StoreProduct>>
+    +GetStoresByProductAsync(productId) : Task<IReadOnlyCollection<StoreProduct>>
+    +GetByProductIdsAsync(productIds) : Task<IReadOnlyCollection<StoreProduct>>
+    +AddAsync(storeProduct) : Task<StoreProduct>
+    +UpdateAsync(storeProduct) : Task
+    +DeleteAsync(storeId, productId) : Task
+}
+
+class CachedReviewRepository {
+    -inner : IReviewRepository
+    -cache : ICacheRepository
+    +GetByIdAsync(reviewId) : Task<Review?>
+    +GetByProductIdAsync(productId) : Task<IReadOnlyCollection<Review>>
+    +GetByUserAndProductAsync(userId, productId) : Task<Review?>
+    +AddAsync(review) : Task<Review>
+    +UpdateAsync(review) : Task
+    +DeleteAsync(reviewId) : Task
+}
+
+class CachedCartRepository {
+    -inner : ICartRepository
+    -cache : ICacheRepository
+    +GetByUserIdAsync(userId) : Task<Cart?>
+    +AddAsync(cart) : Task<Cart>
+    +UpdateAsync(cart) : Task
+    +SaveAsync(cart) : Task
+}
+
 UserRepository ..|> IUserRepository
 AddressRepository ..|> IAddressRepository
 CategoryRepository ..|> ICategoryRepository
@@ -383,53 +513,92 @@ OrderItemRepository ..|> IOrderItemRepository
 ReviewRepository ..|> IReviewRepository
 CourierRepository ..|> ICourierRepository
 ManagerRepository ..|> IManagerRepository
-CacheRepository ..|> ICacheRepository
+RedisCacheRepository ..|> ICacheRepository
+EfTransactionManager ..|> ITransactionManager
+CachedCategoryRepository ..|> ICategoryRepository
+CachedProductRepository ..|> IProductRepository
+CachedStoreProductRepository ..|> IStoreProductRepository
+CachedReviewRepository ..|> IReviewRepository
+CachedCartRepository ..|> ICartRepository
+
+' Repo -> Infrastructure
+UserRepository ..> SupermarketDbContext : uses
+AddressRepository ..> SupermarketDbContext : uses
+CategoryRepository ..> SupermarketDbContext : uses
+StoreRepository ..> SupermarketDbContext : uses
+ProductRepository ..> SupermarketDbContext : uses
+StoreProductRepository ..> SupermarketDbContext : uses
+CartRepository ..> SupermarketDbContext : uses
+CartItemRepository ..> SupermarketDbContext : uses
+OrderRepository ..> SupermarketDbContext : uses
+OrderItemRepository ..> SupermarketDbContext : uses
+ReviewRepository ..> SupermarketDbContext : uses
+CourierRepository ..> SupermarketDbContext : uses
+ManagerRepository ..> SupermarketDbContext : uses
+EfTransactionManager ..> SupermarketDbContext : uses
+RedisCacheRepository ..> RedisConnection : uses
+
+' Cached Repo -> Dependencies
+CachedCategoryRepository ..> CategoryRepository : wraps
+CachedCategoryRepository ..> ICacheRepository : uses
+CachedProductRepository ..> ProductRepository : wraps
+CachedProductRepository ..> ICacheRepository : uses
+CachedStoreProductRepository ..> StoreProductRepository : wraps
+CachedStoreProductRepository ..> ICacheRepository : uses
+CachedReviewRepository ..> ReviewRepository : wraps
+CachedReviewRepository ..> ICacheRepository : uses
+CachedCartRepository ..> CartRepository : wraps
+CachedCartRepository ..> ICacheRepository : uses
+
+' Repo -> Mapper
+UserRepository ..> EntityMapper : maps
+AddressRepository ..> EntityMapper : maps
+CategoryRepository ..> EntityMapper : maps
+StoreRepository ..> EntityMapper : maps
+ProductRepository ..> EntityMapper : maps
+StoreProductRepository ..> EntityMapper : maps
+CartRepository ..> EntityMapper : maps
+CartItemRepository ..> EntityMapper : maps
+OrderRepository ..> EntityMapper : maps
+OrderItemRepository ..> EntityMapper : maps
+ReviewRepository ..> EntityMapper : maps
+CourierRepository ..> EntityMapper : maps
+ManagerRepository ..> EntityMapper : maps
 
 ' Repo -> Entity
-UserRepository ..> UserEntity : использует
-AddressRepository ..> AddressEntity : использует
-CategoryRepository ..> CategoryEntity : использует
-StoreRepository ..> StoreEntity : использует
-ProductRepository ..> ProductEntity : использует
-StoreProductRepository ..> StoreProductEntity : использует
-CartRepository ..> CartEntity : использует
-CartItemRepository ..> CartItemEntity : использует
-OrderRepository ..> OrderEntity : использует
-OrderItemRepository ..> OrderItemEntity : использует
-ReviewRepository ..> ReviewEntity : использует
-CourierRepository ..> CourierEntity : использует
-ManagerRepository ..> ManagerEntity : использует
+UserRepository ..> UserEntity : uses
+AddressRepository ..> AddressEntity : uses
+CategoryRepository ..> CategoryEntity : uses
+StoreRepository ..> StoreEntity : uses
+ProductRepository ..> ProductEntity : uses
+StoreProductRepository ..> StoreProductEntity : uses
+CartRepository ..> CartEntity : uses
+CartItemRepository ..> CartItemEntity : uses
+OrderRepository ..> OrderEntity : uses
+OrderItemRepository ..> OrderItemEntity : uses
+ReviewRepository ..> ReviewEntity : uses
+CourierRepository ..> CourierEntity : uses
+ManagerRepository ..> ManagerEntity : uses
 
 ' Entity -> Entity
 UserEntity -- AddressEntity
 UserEntity -- CartEntity
 UserEntity -- OrderEntity
 UserEntity -- ReviewEntity
-
+UserEntity -- CourierEntity
+UserEntity -- ManagerEntity
 AddressEntity -- OrderEntity
-
 CategoryEntity -- ProductEntity
-
 StoreEntity -- StoreProductEntity
 StoreEntity -- OrderEntity
 StoreEntity -- ManagerEntity
-
 ProductEntity -- StoreProductEntity
 ProductEntity -- ReviewEntity
-
 CartEntity -- CartItemEntity
-
 CartItemEntity -- ProductEntity
-
 OrderEntity -- CourierEntity
 OrderEntity -- OrderItemEntity
-
 OrderItemEntity -- ProductEntity
-
 ReviewEntity -- ProductEntity
-
-CourierEntity -- OrderEntity
-
-ManagerEntity -- StoreEntity
 
 @enduml

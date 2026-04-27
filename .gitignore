@@ -5,6 +5,7 @@
 drafts/*
 lab_tasks/*
 
+# Binary
 *.exe
 *.o
 **/__pycache__/
@@ -22,6 +23,9 @@ lab_tasks/*
 _UpgradeReport_Files/
 [Pp]ackages/
 
+# Other
 Thumbs.db
 Desktop.ini
 .DS_Store
+
+docker/*

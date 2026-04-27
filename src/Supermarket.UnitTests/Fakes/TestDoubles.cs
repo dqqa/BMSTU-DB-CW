@@ -26,6 +26,29 @@ internal sealed class FakeTransactionManager : ITransactionManager
         action(cancellationToken);
 }
 
+internal sealed class InMemoryCacheRepository : ICacheRepository
+{
+    private readonly Dictionary<string, object?> _storage = [];
+
+    public Task<T?> GetAsync<T>(string key, CancellationToken cancellationToken = default)
+    {
+        _storage.TryGetValue(key, out var value);
+        return Task.FromResult((T?)value);
+    }
+
+    public Task SetAsync<T>(string key, T value, TimeSpan expiry, CancellationToken cancellationToken = default)
+    {
+        _storage[key] = value;
+        return Task.CompletedTask;
+    }
+
+    public Task RemoveAsync(string key, CancellationToken cancellationToken = default)
+    {
+        _storage.Remove(key);
+        return Task.CompletedTask;
+    }
+}
+
 internal sealed class InMemoryUserRepository : IUserRepository
 {
     private readonly List<User> _users = [];

@@ -105,9 +105,11 @@
 
 # Описание типа приложения
 - Тип: Web MPA
-- Бэкенд: C#
+- Бэкенд: ASP.NET Core (C#)
+- ORM и доступ к данным: Entity Framework Core + Repository pattern
 - Фронтенд: HTML + CSS + JS
 - СУБД: PostgreSQL
+- Инфраструктура данных и тестов: PostgreSQL + Redis в Docker Compose
 - Для взаимодействия фронтенд и бэкенд частей используется REST API.
 
 # Нотация C4
@@ -140,3 +142,34 @@
 
 # Диаграмма базы данных
 ![](./docs/img/db_diagram.svg)
+
+# Интеграционные тесты
+
+Для лабораторной 4 компонент доступа к данным реализован на `EF Core` поверх `PostgreSQL`. Основная и тестовая инфраструктура поднимаются вручную через `Makefile`: `PostgreSQL` и `Redis`.
+
+Команды для БД:
+
+```bash
+make db-up
+make db-down
+make db-test-up
+make db-test-down
+```
+
+Основная команда запуска:
+
+```bash
+dotnet test src/Supermarket.IntegrationTests/Supermarket.IntegrationTests.csproj
+```
+
+Перед интеграционными тестами нужно вручную запустить тестовую БД:
+
+```bash
+make db-test-up
+```
+
+План по кешированию:
+- `Redis` используется как внешний кеш;
+- кеш не вшивается в EF-репозитории;
+- для кешируемых сценариев будут использоваться proxy/decorator-реализации репозиториев, регистрируемые позже через DI;
+- целевые декораторы: каталог, отзывы и корзина.
