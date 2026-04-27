@@ -6,7 +6,7 @@ skinparam classAttributeIconSize 0
 skinparam packageStyle rectangle
 top to bottom direction
 
-' Entity
+' Enums
 
 enum UserRole {
     Guest
@@ -29,158 +29,141 @@ enum OrderStatus {
     Cancelled
 }
 
-class UserEntity {
-    +UserId : int
-    +Fio : string
+' Entities
+
+class User {
+    +Id : long
+    +CreatedAtUtc : DateTime
+    +FullName : string
     +Email : string
     +Login : string
     +PasswordHash : string
     +Role : UserRole
-    +CreatedAt : DateTime
-    
-    +Addresses : List<AddressEntity>
-    +Cart : CartEntity
-    +Orders : List<OrderEntity>
-    +Reviews : List<ReviewEntity>
+    +PhoneNum : string
 }
 
-class AddressEntity {
-    +AddressId : int
-    +UserId : int
+class Address {
+    +Id : long
+    +UserId : long
     +City : string
     +Street : string
     +House : string
     +Apartment : string
     +PostalCode : string
-    
-    +User : UserEntity
-    +Orders : List<OrderEntity>
 }
 
-class CategoryEntity {
-    +CategoryId : int
+class Category {
+    +Id : long
     +Name : string
-    
-    +Products : List<ProductEntity>
 }
 
-class StoreEntity {
-    +StoreId : int
+class Store {
+    +Id : long
     +Address : string
     +Area : decimal
     +PhoneNum : string
-    
-    +StoreProducts : List<StoreProductEntity>
-    +Orders : List<OrderEntity>
-    +Managers : List<ManagerEntity>
 }
 
-class ProductEntity {
-    +ProductId : int
-    +CategoryId : int
+class Product {
+    +Id : long
+    +CategoryId : long
     +Name : string
     +Price : decimal
     +Units : string
     +Discount : decimal
-    
-    +Category : CategoryEntity
-    +StoreProducts : List<StoreProductEntity>
-    +Reviews : List<ReviewEntity>
+    +EffectivePrice : decimal
 }
 
-class StoreProductEntity {
-    +StoreId : int
-    +ProductId : int
-    +Count : float
-    
-    +Store : StoreEntity
-    +Product : ProductEntity
+class StoreProduct {
+    +StoreId : long
+    +ProductId : long
+    +Quantity : double
 }
 
-class CartEntity {
-    +CartId : int
-    +UserId : int
-    +CreatedAt : DateTime
-    
-    +User : UserEntity
-    +Items : List<CartItemEntity>
+class Cart {
+    +Id : long
+    +UserId : long
+    +CreatedAtUtc : DateTime
+    +Items : List<CartItem>
+    +Clear() : void
+    +MergeItems(items) : void
 }
 
-class CartItemEntity {
-    +ItemId : int
-    +CartId : int
-    +ProductId : int
-    +Count : float
-    
-    +Cart : CartEntity
-    +Product : ProductEntity
+class CartItem {
+    +Id : long
+    +CartId : long
+    +ProductId : long
+    +Quantity : double
 }
 
-class OrderEntity {
-    +OrderId : int
-    +UserId : int
-    +StoreId : int
-    +AddressId : int
-    +CourierId : int
+class Order {
+    +Id : long
+    +UserId : long
+    +StoreId : long
+    +AddressId : long
+    +CourierId : long?
     +Status : OrderStatus
     +DeliveryType : DeliveryType
-    +CreatedAt : DateTime
-    +DeliverAt : DateTime
-    
-    +User : UserEntity
-    +Store : StoreEntity
-    +Address : AddressEntity
-    +Courier : CourierEntity
-    +Items : List<OrderItemEntity>
+    +CreatedAtUtc : DateTime
+    +PayBeforeUtc : DateTime
+    +DeliverAtUtc : DateTime?
+    +Items : List<OrderItem>
+    +TotalCost : decimal
 }
 
-class OrderItemEntity {
-    +ItemId : int
-    +OrderId : int
-    +ProductId : int
-    +Count : float
-    
-    +Order : OrderEntity
-    +Product : ProductEntity
+class OrderItem {
+    +Id : long
+    +OrderId : long
+    +ProductId : long
+    +ProductName : string
+    +Quantity : double
+    +UnitPrice : decimal
+    +Discount : decimal
+    +TotalPrice : decimal
 }
 
-class ReviewEntity {
-    +ReviewId : int
-    +UserId : int
-    +ProductId : int
+class Review {
+    +Id : long
+    +UserId : long
+    +ProductId : long
     +Text : string
     +Rating : int
-    +CreatedAt : DateTime
-    
-    +User : UserEntity
-    +Product : ProductEntity
+    +CreatedAtUtc : DateTime
 }
 
-class CourierEntity {
-    +CourierId : int
-    +UserId : int
-    +Fio : string
-    +Phone : string
-    
-    +User : UserEntity
-    +Orders : List<OrderEntity>
+class Courier {
+    +Id : long
+    +UserId : long
 }
 
-class ManagerEntity {
-    +ManagerId : int
-    +UserId : int
-    +StoreId : int
-    +HiredAt : DateTime
-    
-    +User : UserEntity
-    +Store : StoreEntity
+class Manager {
+    +Id : long
+    +UserId : long
+    +StoreId : long
+    +HiredAtUtc : DateTime
 }
 
-' Service Interface
+' Auxiliary interfaces
+
+interface IClock {
+    +UtcNow : DateTime
+}
+
+interface IPasswordHasher {
+    +Hash(password) : string
+    +Verify(password, passwordHash) : bool
+}
+
+interface ITransactionManager {
+    +ExecuteAsync(action) : Task
+    +ExecuteAsync<T>(action) : Task<T>
+}
+
+' Service interfaces
 
 interface IAuthService {
-    +RegisterAsync(user, password) : Task<User>
-    +LoginAsync(email, password) : Task<User>
+    +RegisterAsync(request) : Task<UserDto>
+    +LoginAsync(request) : Task<UserDto>
 }
 
 interface IUserService {
@@ -190,195 +173,223 @@ interface IUserService {
 
 interface IStoreService {
     +GetStoreByIdAsync(storeId) : Task<Store>
-    +GetStoresAsync(page, pageSize) : Task<List<Store>>
-    +CreateStoreAsync(store) : Task<int>
-    +UpdateStoreAsync(updatedData) : Task
+    +GetStoresAsync(page, pageSize) : Task<IReadOnlyCollection<Store>>
+    +CreateStoreAsync(store) : Task<Store>
+    +UpdateStoreAsync(store) : Task<Store>
     +DeleteStoreAsync(storeId) : Task
 }
 
 interface IProductService {
     +GetProductByIdAsync(productId) : Task<Product>
-    +GetProductsAsync(page, pageSize) : Task<List<Product>>
-    +GetProductsByCategoryAsync(categoryId) : Task<List<Product>>
-    +SearchProductsAsync(query, limit) : Task<List<Product>>
-    +CreateProductAsync(product) : Task<int>
-    +UpdateProductAsync(updatedData) : Task
+    +GetProductsAsync(page, pageSize) : Task<IReadOnlyCollection<Product>>
+    +GetProductsByCategoryAsync(categoryId) : Task<IReadOnlyCollection<Product>>
+    +SearchProductsAsync(query, limit) : Task<IReadOnlyCollection<Product>>
+    +CreateProductAsync(product) : Task<Product>
+    +UpdateProductAsync(product) : Task<Product>
     +DeleteProductAsync(productId) : Task
 }
 
 interface IOrderService {
-    +GetOrderByIdAsync(orderId) : Task<Order>
-    +GetOrdersByUserAsync(userId) : Task<List<Order>>
-    +GetOrdersByStoreAsync(storeId) : Task<List<Order>>
-    +CreateOrderAsync(userId, items, deliveryType) : Task<int>
+    +GetOrderByIdAsync(orderId) : Task<OrderDto>
+    +GetOrdersByUserAsync(userId) : Task<IReadOnlyCollection<OrderDto>>
+    +GetOrdersByStoreAsync(storeId) : Task<IReadOnlyCollection<OrderDto>>
+    +GetAvailableStoresAsync(userId) : Task<IReadOnlyCollection<AvailableStoreDto>>
+    +CreateOrderAsync(request) : Task<OrderDto>
+    +ConfirmOrderAsync(userId, orderId) : Task<OrderDto>
     +UpdateOrderStatusAsync(orderId, status) : Task
 }
 
 interface ICartService {
     +GetCartByUserIdAsync(userId) : Task<Cart>
-    +AddToCartAsync(userId, productId, count) : Task
-    +RemoveFromCartAsync(userId, productId) : Task
-    +UpdateCartItemAsync(userId, productId, count) : Task
-    +ClearCartAsync(userId) : Task
+    +AddToCartAsync(userId, productId, quantity) : Task<Cart>
+    +RemoveFromCartAsync(userId, productId) : Task<Cart>
+    +UpdateCartItemAsync(userId, productId, quantity) : Task<Cart>
+    +ClearCartAsync(userId) : Task<Cart>
 }
 
 interface IReviewService {
-    +GetReviewsByProductAsync(productId) : Task<List<Review>>
+    +GetReviewsByProductAsync(productId) : Task<IReadOnlyCollection<Review>>
     +GetAverageRatingAsync(productId) : Task<double>
-    +CreateReviewAsync(review) : Task<int>
-    +UpdateReviewAsync(updatedReview) : Task
+    +GetProductDetailsAsync(productId) : Task<ProductDetailsDto>
+    +CreateReviewAsync(userId, request) : Task<ProductDetailsDto>
+    +UpdateReviewAsync(review) : Task<Review>
     +DeleteReviewAsync(reviewId, userId) : Task
 }
 
 interface ICourierService {
     +GetCourierByIdAsync(courierId) : Task<Courier>
-    +GetAvailableCouriersAsync(storeId) : Task<List<Courier>>
-    +AssignCourierToOrderAsync(courierId, orderId) : Task
-    +UpdateDeliveryStatusAsync(orderId, status) : Task
+    +GetAvailableCouriersAsync(storeId) : Task<IReadOnlyCollection<Courier>>
+    +AssignCourierToOrderAsync(courierId, orderId) : Task<Order>
+    +UpdateDeliveryStatusAsync(orderId, status) : Task<Order>
 }
 
 interface IManagerService {
     +GetManagerByIdAsync(managerId) : Task<Manager>
-    +GetManagersByStoreAsync(storeId) : Task<List<Manager>>
-    +CreateManagerAsync(manager) : Task<int>
-    +UpdateManagerAsync(updatedData) : Task
+    +GetManagersByStoreAsync(storeId) : Task<IReadOnlyCollection<Manager>>
+    +CreateManagerAsync(manager) : Task<Manager>
+    +UpdateManagerAsync(manager) : Task<Manager>
 }
 
-' Service Impl
+' Service implementations
 
 class AuthService {
     -_userRepository : IUserRepository
-    
-    -HashPassword(password) : string
-    -ValidatePassword(password) : void
-    +RegisterAsync(user, password) : Task<User>
-    +LoginAsync(email, password) : Task<User>
+    -_passwordHasher : IPasswordHasher
+    +RegisterAsync(request) : Task<UserDto>
+    +LoginAsync(request) : Task<UserDto>
 }
 
 class UserService {
     -_userRepository : IUserRepository
-    
     +GetUserByIdAsync(userId) : Task<User>
     +UpdateUserRoleAsync(userId, newRole) : Task<User>
 }
 
 class StoreService {
     -_storeRepository : IStoreRepository
-    
     +GetStoreByIdAsync(storeId) : Task<Store>
-    +GetStoresAsync(page, pageSize) : Task<List<Store>>
-    +CreateStoreAsync(store) : Task<int>
-    +UpdateStoreAsync(updatedData) : Task
+    +GetStoresAsync(page, pageSize) : Task<IReadOnlyCollection<Store>>
+    +CreateStoreAsync(store) : Task<Store>
+    +UpdateStoreAsync(store) : Task<Store>
     +DeleteStoreAsync(storeId) : Task
 }
 
 class ProductService {
     -_productRepository : IProductRepository
     -_categoryRepository : ICategoryRepository
-    
     +GetProductByIdAsync(productId) : Task<Product>
-    +GetProductsAsync(page, pageSize) : Task<List<Product>>
-    +GetProductsByCategoryAsync(categoryId) : Task<List<Product>>
-    +SearchProductsAsync(query, limit) : Task<List<Product>>
-    +CreateProductAsync(product) : Task<int>
-    +UpdateProductAsync(updatedData) : Task
+    +GetProductsAsync(page, pageSize) : Task<IReadOnlyCollection<Product>>
+    +GetProductsByCategoryAsync(categoryId) : Task<IReadOnlyCollection<Product>>
+    +SearchProductsAsync(query, limit) : Task<IReadOnlyCollection<Product>>
+    +CreateProductAsync(product) : Task<Product>
+    +UpdateProductAsync(product) : Task<Product>
     +DeleteProductAsync(productId) : Task
 }
 
 class OrderService {
+    -_addressRepository : IAddressRepository
+    -_cartRepository : ICartRepository
+    -_clock : IClock
+    -_orderItemRepository : IOrderItemRepository
     -_orderRepository : IOrderRepository
-    -_userRepository : IUserRepository
-    -_storeRepository : IStoreRepository
     -_productRepository : IProductRepository
-    
-    -ValidateOrderData(order) : void
-    -CalculateTotalPrice(items) : decimal
-    +GetOrderByIdAsync(orderId) : Task<Order>
-    +GetOrdersByUserAsync(userId) : Task<List<Order>>
-    +GetOrdersByStoreAsync(storeId) : Task<List<Order>>
-    +CreateOrderAsync(userId, items, deliveryType) : Task<int>
+    -_storeProductRepository : IStoreProductRepository
+    -_storeRepository : IStoreRepository
+    -_transactionManager : ITransactionManager
+    +GetOrderByIdAsync(orderId) : Task<OrderDto>
+    +GetOrdersByUserAsync(userId) : Task<IReadOnlyCollection<OrderDto>>
+    +GetOrdersByStoreAsync(storeId) : Task<IReadOnlyCollection<OrderDto>>
+    +GetAvailableStoresAsync(userId) : Task<IReadOnlyCollection<AvailableStoreDto>>
+    +CreateOrderAsync(request) : Task<OrderDto>
+    +ConfirmOrderAsync(userId, orderId) : Task<OrderDto>
     +UpdateOrderStatusAsync(orderId, status) : Task
 }
 
 class CartService {
-    -_cartRepository : ICartRepository
     -_cartItemRepository : ICartItemRepository
+    -_cartRepository : ICartRepository
+    -_clock : IClock
     -_productRepository : IProductRepository
-    
     +GetCartByUserIdAsync(userId) : Task<Cart>
-    +AddToCartAsync(userId, productId, count) : Task
-    +RemoveFromCartAsync(userId, productId) : Task
-    +UpdateCartItemAsync(userId, productId, count) : Task
-    +ClearCartAsync(userId) : Task
+    +AddToCartAsync(userId, productId, quantity) : Task<Cart>
+    +RemoveFromCartAsync(userId, productId) : Task<Cart>
+    +UpdateCartItemAsync(userId, productId, quantity) : Task<Cart>
+    +ClearCartAsync(userId) : Task<Cart>
 }
 
 class ReviewService {
-    -_reviewRepository : IReviewRepository
-    -_userRepository : IUserRepository
+    -_clock : IClock
     -_productRepository : IProductRepository
-    
-    +GetReviewsByProductAsync(productId) : Task<List<Review>>
+    -_reviewRepository : IReviewRepository
+    +GetReviewsByProductAsync(productId) : Task<IReadOnlyCollection<Review>>
     +GetAverageRatingAsync(productId) : Task<double>
-    +CreateReviewAsync(review) : Task<int>
-    +UpdateReviewAsync(updatedReview) : Task
+    +GetProductDetailsAsync(productId) : Task<ProductDetailsDto>
+    +CreateReviewAsync(userId, request) : Task<ProductDetailsDto>
+    +UpdateReviewAsync(review) : Task<Review>
     +DeleteReviewAsync(reviewId, userId) : Task
 }
 
 class CourierService {
     -_courierRepository : ICourierRepository
+    -_orderItemRepository : IOrderItemRepository
     -_orderRepository : IOrderRepository
-    
     +GetCourierByIdAsync(courierId) : Task<Courier>
-    +GetAvailableCouriersAsync(storeId) : Task<List<Courier>>
-    +AssignCourierToOrderAsync(courierId, orderId) : Task
-    +UpdateDeliveryStatusAsync(orderId, status) : Task
+    +GetAvailableCouriersAsync(storeId) : Task<IReadOnlyCollection<Courier>>
+    +AssignCourierToOrderAsync(courierId, orderId) : Task<Order>
+    +UpdateDeliveryStatusAsync(orderId, status) : Task<Order>
 }
 
 class ManagerService {
     -_managerRepository : IManagerRepository
-    -_userRepository : IUserRepository
     -_storeRepository : IStoreRepository
-    
+    -_userRepository : IUserRepository
     +GetManagerByIdAsync(managerId) : Task<Manager>
-    +GetManagersByStoreAsync(storeId) : Task<List<Manager>>
-    +CreateManagerAsync(manager) : Task<int>
-    +UpdateManagerAsync(updatedData) : Task
+    +GetManagersByStoreAsync(storeId) : Task<IReadOnlyCollection<Manager>>
+    +CreateManagerAsync(manager) : Task<Manager>
+    +UpdateManagerAsync(manager) : Task<Manager>
 }
 
-' DTO
+' DTO / Request models
 
-class ProductInfo {
-    +ProductId : int
+class RegisterUserRequest {
+    +FullName : string
+    +Email : string
+    +Login : string
+    +Password : string
+}
+
+class LoginRequest {
+    +Email : string
+    +Password : string
+}
+
+class CreateOrderRequest {
+    +UserId : long
+    +StoreId : long
+    +AddressId : long
+    +DeliveryType : DeliveryType
+    +DeliverAtUtc : DateTime?
+}
+
+class CreateReviewRequest {
+    +ProductId : long
+    +Rating : int
+    +Text : string
+}
+
+class UserDto {
+    +Id : long
+    +FullName : string
+    +Email : string
+    +Login : string
+    +Role : UserRole
+}
+
+class AvailableStoreDto {
+    +StoreId : long
+    +Address : string
+    +EstimatedTotalCost : decimal
+}
+
+class OrderDto {
+    +OrderId : long
+    +UserId : long
+    +StoreId : long
+    +AddressId : long
+    +Status : OrderStatus
+    +DeliveryType : DeliveryType
+    +CreatedAtUtc : DateTime
+    +PayBeforeUtc : DateTime
+    +TotalCost : decimal
+}
+
+class ProductDetailsDto {
+    +ProductId : long
     +Name : string
     +Price : decimal
     +Discount : decimal
     +FinalPrice : decimal
-    +Units : string
-    +InStock : bool
-}
-
-class OrderInfo {
-    +OrderId : int
-    +Status : OrderStatus
-    +TotalPrice : decimal
-    +ItemCount : int
-    +CreatedAt : DateTime
-    +DeliveryType : DeliveryType
-}
-
-class CartInfo {
-    +CartId : int
-    +Items : List<CartItemInfo>
-    +TotalPrice : decimal
-    +TotalCount : int
-}
-
-class CartItemInfo {
-    +ProductId : int
-    +ProductName : string
-    +Price : decimal
-    +Count : float
-    +TotalPrice : decimal
+    +AverageRating : double
 }
 
 ' Impl -> Interface
@@ -393,75 +404,71 @@ ReviewService ..|> IReviewService
 CourierService ..|> ICourierService
 ManagerService ..|> IManagerService
 
-' Service -> Entity
+' Service -> Entity / dependency
 
-AuthService --> UserEntity : использует
-UserService --> UserEntity : использует
-StoreService --> StoreEntity : использует
-ProductService --> ProductEntity : использует
-ProductService --> CategoryEntity : использует
-OrderService --> OrderEntity : использует
-OrderService --> UserEntity : использует
-OrderService --> StoreEntity : использует
-OrderService --> ProductEntity : использует
-CartService --> CartEntity : использует
-CartService --> CartItemEntity : использует
-CartService --> ProductEntity : использует
-ReviewService --> ReviewEntity : использует
-ReviewService --> UserEntity : использует
-ReviewService --> ProductEntity : использует
-CourierService --> CourierEntity : использует
-CourierService --> OrderEntity : использует
-ManagerService --> ManagerEntity : использует
-ManagerService --> UserEntity : использует
-ManagerService --> StoreEntity : использует
+AuthService --> User : использует
+AuthService --> IPasswordHasher : зависит от
+UserService --> User : использует
+StoreService --> Store : использует
+ProductService --> Product : использует
+ProductService --> Category : использует
+OrderService --> Order : использует
+OrderService --> OrderItem : использует
+OrderService --> Cart : использует
+OrderService --> Address : использует
+OrderService --> Store : использует
+OrderService --> StoreProduct : использует
+OrderService --> IClock : зависит от
+OrderService --> ITransactionManager : зависит от
+CartService --> Cart : использует
+CartService --> CartItem : использует
+CartService --> Product : использует
+CartService --> IClock : зависит от
+ReviewService --> Review : использует
+ReviewService --> Product : использует
+ReviewService --> IClock : зависит от
+CourierService --> Courier : использует
+CourierService --> Order : использует
+ManagerService --> Manager : использует
+ManagerService --> Store : использует
+ManagerService --> User : использует
 
 ' Entity -> Entity
 
-UserEntity -- AddressEntity
-UserEntity -- CartEntity
-UserEntity -- OrderEntity
-UserEntity -- ReviewEntity
+User -- Address
+User -- Cart
+User -- Order
+User -- Review
+Address -- Order
+Category -- Product
+Store -- StoreProduct
+Store -- Order
+Store -- Manager
+Product -- StoreProduct
+Product -- Review
+Cart -- CartItem
+CartItem -- Product
+Order -- OrderItem
+OrderItem -- Product
+Order -- Courier
 
-AddressEntity -- OrderEntity
+' Service -> DTO / model
 
-CategoryEntity -- ProductEntity
+AuthService --> RegisterUserRequest : принимает
+AuthService --> LoginRequest : принимает
+AuthService --> UserDto : возвращает
+OrderService --> CreateOrderRequest : принимает
+OrderService --> AvailableStoreDto : возвращает
+OrderService --> OrderDto : возвращает
+ReviewService --> CreateReviewRequest : принимает
+ReviewService --> ProductDetailsDto : возвращает
 
-StoreEntity -- StoreProductEntity
-StoreEntity -- OrderEntity
-StoreEntity -- ManagerEntity
+' Entity -> Enum
 
-ProductEntity -- StoreProductEntity
-ProductEntity -- ReviewEntity
-
-CartEntity -- CartItemEntity
-
-CartItemEntity -- ProductEntity
-
-OrderEntity -- CourierEntity
-OrderEntity -- OrderItemEntity
-
-OrderItemEntity -- ProductEntity
-
-ReviewEntity -- ProductEntity
-
-CourierEntity -- OrderEntity
-
-ManagerEntity -- StoreEntity
-
-' Service -> DTO
-
-ProductService --> ProductInfo : создает
-OrderService --> OrderInfo : создает
-CartService --> CartInfo : создает
-
-' Entity -> DTO
-
-UserEntity --> UserRole
-OrderEntity --> DeliveryType
-OrderInfo --> DeliveryType
-OrderEntity --> OrderStatus
-OrderInfo --> OrderStatus
-CartInfo --> CartItemInfo
+User --> UserRole
+Order --> DeliveryType
+Order --> OrderStatus
+OrderDto --> DeliveryType
+OrderDto --> OrderStatus
 
 @enduml

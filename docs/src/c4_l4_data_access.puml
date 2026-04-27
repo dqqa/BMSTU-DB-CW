@@ -245,8 +245,6 @@ class ReviewEntity {
 class CourierEntity {
     +CourierId : int
     +UserId : int
-    +Fio : string
-    +Phone : string
     
     +User : UserEntity
     +Orders : List<OrderEntity>
