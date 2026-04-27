@@ -9,6 +9,7 @@ entity "Пользователь" as User {
   Логин
   Хеш пароля
   Роль
+  Номер телефона
 }
 ' Роль: 'customer', 'courier', 'manager', 'admin'
 
@@ -50,8 +51,6 @@ entity "Отзыв" as Review {
 
 entity "Курьер" as Courier {
   id <<key>>
-  ФИО
-  Телефон
 }
 
 entity "Заказ" as Order {
@@ -99,8 +98,6 @@ relationship "владеет" as user_cart {
 
 relationship "выполняет" as store_order {
 }
-relationship "нанимает" as store_courier {
-}
 
 relationship "включает" as category_product {
 }
@@ -147,9 +144,6 @@ user_cart -1- Cart
 
 Store -1- store_order
 store_order =N= Order
-
-Store -1- store_courier
-store_courier =N= Courier
 
 Category -1- category_product
 category_product =N= Product
