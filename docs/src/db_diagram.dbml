@@ -28,6 +28,7 @@ Table users {
   login varchar(100) [unique, not null]
   password_hash varchar(255) [not null]
   role user_role [default: 'customer', not null]
+  phone varchar(20)
   // created_at timestamp [default: `now()`]
   
   Note: 'Пользователь'
@@ -135,8 +136,6 @@ Table reviews {
 
 Table couriers {
   id bigserial [pk]
-  fio varchar(255)
-  phone varchar(20)
   user_id bigint [ref: - users.id, unique, not null]
   // store_id bigint [ref: > stores.id, not null]
   // is_active boolean [default: true]
