@@ -612,30 +612,3 @@ internal sealed class InMemoryManagerRepository : IManagerRepository
         return Task.CompletedTask;
     }
 }
-
-internal sealed class InMemoryCacheRepository : ICacheRepository
-{
-    private readonly Dictionary<string, object?> _cache = [];
-
-    public Task<T?> GetAsync<T>(string key, CancellationToken cancellationToken = default)
-    {
-        if (_cache.TryGetValue(key, out var value))
-        {
-            return Task.FromResult((T?)value);
-        }
-
-        return Task.FromResult(default(T));
-    }
-
-    public Task SetAsync<T>(string key, T value, TimeSpan expiry, CancellationToken cancellationToken = default)
-    {
-        _cache[key] = value;
-        return Task.CompletedTask;
-    }
-
-    public Task RemoveAsync(string key, CancellationToken cancellationToken = default)
-    {
-        _cache.Remove(key);
-        return Task.CompletedTask;
-    }
-}

@@ -25,7 +25,7 @@ public sealed class RedisCacheRepository : ICacheRepository
             return default;
         }
 
-        return JsonSerializer.Deserialize<T>(value!, SerializerOptions);
+        return JsonSerializer.Deserialize<T>(value!.ToString(), SerializerOptions);
     }
 
     public async Task SetAsync<T>(

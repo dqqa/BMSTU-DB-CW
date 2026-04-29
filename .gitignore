@@ -1,6 +1,7 @@
 # Docs
 !README.md
 /*.md
+/.codex
 
 drafts/*
 lab_tasks/*
