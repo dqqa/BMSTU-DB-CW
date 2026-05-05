@@ -1,0 +1,116 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using StackExchange.Redis;
+using Supermarket.Domain.Abstractions;
+using Supermarket.Domain.Repositories;
+using Supermarket.Domain.Services;
+using Supermarket.Infrastructure.DataAccess;
+using Supermarket.Infrastructure.DataAccess.Repositories;
+using Supermarket.Infrastructure.DataAccess.Services;
+using Supermarket.Infrastructure.Services;
+
+namespace Supermarket.Infrastructure.DependencyInjection;
+
+public static class SupermarketServiceCollectionExtensions
+{
+    public static IServiceCollection AddSupermarketApplication(
+        this IServiceCollection services,
+        IConfiguration configuration)
+    {
+        ArgumentNullException.ThrowIfNull(configuration);
+
+        var postgresConnectionString = configuration.GetConnectionString("Postgres")
+            ?? throw new InvalidOperationException("ConnectionStrings:Postgres is not configured.");
+        var redisConnectionString = configuration.GetConnectionString("Redis")
+            ?? throw new InvalidOperationException("ConnectionStrings:Redis is not configured.");
+
+        return services
+            .AddSupermarketDomainServices()
+            .AddSupermarketInfrastructure(postgresConnectionString, redisConnectionString);
+    }
+
+    public static IServiceCollection AddSupermarketDomainServices(this IServiceCollection services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        services.AddScoped<IAuthService, AuthService>();
+        services.AddScoped<IUserService, UserService>();
+        services.AddScoped<IStoreService, StoreService>();
+        services.AddScoped<IProductService, ProductService>();
+        services.AddScoped<IOrderService, OrderService>();
+        services.AddScoped<ICartService, CartService>();
+        services.AddScoped<IReviewService, ReviewService>();
+        services.AddScoped<ICourierService, CourierService>();
+        services.AddScoped<IManagerService, ManagerService>();
+
+        return services;
+    }
+
+    public static IServiceCollection AddSupermarketInfrastructure(
+        this IServiceCollection services,
+        string postgresConnectionString,
+        string redisConnectionString)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentException.ThrowIfNullOrWhiteSpace(postgresConnectionString);
+        ArgumentException.ThrowIfNullOrWhiteSpace(redisConnectionString);
+
+        services.AddDbContext<SupermarketDbContext>(options => options.UseNpgsql(postgresConnectionString));
+
+        services.AddSingleton<IConnectionMultiplexer>(_ =>
+        {
+            var configuration = ConfigurationOptions.Parse(redisConnectionString);
+            configuration.AbortOnConnectFail = false;
+            return ConnectionMultiplexer.Connect(configuration);
+        });
+
+        services.AddScoped<SupermarketDatabaseInitializer>();
+
+        services.AddScoped<IClock, SystemClock>();
+        services.AddScoped<IPasswordHasher, Pbkdf2PasswordHasher>();
+        services.AddScoped<ITransactionManager, EfTransactionManager>();
+        services.AddScoped<ICacheRepository, RedisCacheRepository>();
+
+        services.AddScoped<IUserRepository, UserRepository>();
+        services.AddScoped<IAddressRepository, AddressRepository>();
+        services.AddScoped<IStoreRepository, StoreRepository>();
+        services.AddScoped<ICartItemRepository, CartItemRepository>();
+        services.AddScoped<IOrderRepository, OrderRepository>();
+        services.AddScoped<IOrderItemRepository, OrderItemRepository>();
+        services.AddScoped<ICourierRepository, CourierRepository>();
+        services.AddScoped<IManagerRepository, ManagerRepository>();
+
+        services.AddScoped<CategoryRepository>();
+        services.AddScoped<ICategoryRepository>(serviceProvider =>
+            new CachedCategoryRepository(
+                serviceProvider.GetRequiredService<CategoryRepository>(),
+                serviceProvider.GetRequiredService<ICacheRepository>()));
+
+        services.AddScoped<ProductRepository>();
+        services.AddScoped<IProductRepository>(serviceProvider =>
+            new CachedProductRepository(
+                serviceProvider.GetRequiredService<ProductRepository>(),
+                serviceProvider.GetRequiredService<ICacheRepository>()));
+
+        services.AddScoped<StoreProductRepository>();
+        services.AddScoped<IStoreProductRepository>(serviceProvider =>
+            new CachedStoreProductRepository(
+                serviceProvider.GetRequiredService<StoreProductRepository>(),
+                serviceProvider.GetRequiredService<ICacheRepository>()));
+
+        services.AddScoped<ReviewRepository>();
+        services.AddScoped<IReviewRepository>(serviceProvider =>
+            new CachedReviewRepository(
+                serviceProvider.GetRequiredService<ReviewRepository>(),
+                serviceProvider.GetRequiredService<ICacheRepository>()));
+
+        services.AddScoped<CartRepository>();
+        services.AddScoped<ICartRepository>(serviceProvider =>
+            new CachedCartRepository(
+                serviceProvider.GetRequiredService<CartRepository>(),
+                serviceProvider.GetRequiredService<ICacheRepository>()));
+
+        return services;
+    }
+}

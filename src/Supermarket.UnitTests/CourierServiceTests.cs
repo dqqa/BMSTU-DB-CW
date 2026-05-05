@@ -1,5 +1,6 @@
 using Supermarket.Domain.Entities;
 using Supermarket.Domain.Enums;
+using Supermarket.Domain.Exceptions;
 using Supermarket.Domain.Services;
 using Supermarket.UnitTests.Fakes;
 
@@ -45,6 +46,19 @@ public sealed class CourierServiceTests
 
         Assert.Equal(1, result.CourierId);
         Assert.Equal(OrderStatus.OutForDelivery, result.Status);
+    }
+
+    [Fact]
+    public async Task AssignCourierToOrderAsync_ThrowsForPickupOrder()
+    {
+        var service = CreateService(
+            [new Courier { Id = 1, UserId = 7 }],
+            [new Order { Id = 5, UserId = 10, StoreId = 1, AddressId = 1, Status = OrderStatus.Preparing, DeliveryType = DeliveryType.Pickup }],
+            []);
+
+        var action = () => service.AssignCourierToOrderAsync(1, 5);
+
+        await Assert.ThrowsAsync<ValidationException>(action);
     }
 
     [Fact]

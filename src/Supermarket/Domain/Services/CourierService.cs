@@ -38,6 +38,11 @@ public sealed class CourierService : ICourierService
         _ = await GetCourierByIdAsync(courierId, cancellationToken);
         var order = await LoadOrderAsync(orderId, cancellationToken);
 
+        if (order.DeliveryType != DeliveryType.Courier)
+        {
+            throw new ValidationException("Назначить курьера можно только на заказ с доставкой курьером.");
+        }
+
         if (order.Status is not OrderStatus.Preparing and not OrderStatus.Confirmed)
         {
             throw new ValidationException("Назначить курьера можно только на подтвержденный или собираемый заказ.");

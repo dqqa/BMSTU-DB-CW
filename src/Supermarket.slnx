@@ -1,5 +1,7 @@
 <Solution>
   <Project Path="Supermarket.IntegrationTests/Supermarket.IntegrationTests.csproj" />
   <Project Path="Supermarket.UnitTests/Supermarket.UnitTests.csproj" />
-  <Project Path="Supermarket/Supermarket.csproj" />
+  <Project Path="Supermarket/Domain/Supermarket.Domain.csproj" />
+  <Project Path="Supermarket/Infrastructure/Supermarket.Infrastructure.csproj" />
+  <Project Path="Supermarket/UI/TechnologicalUI/Supermarket.TechnologicalUI.csproj" />
 </Solution>

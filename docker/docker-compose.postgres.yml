@@ -1,0 +1,34 @@
+services:
+  postgres-main:
+    image: postgres:17
+    container_name: supermarket-postgres-main
+    environment:
+      POSTGRES_DB: supermarket
+      POSTGRES_USER: supermarket
+      POSTGRES_PASSWORD: supermarket
+    ports:
+      - "54320:5432"
+    volumes:
+      - ./supermarket-postgres-main:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U supermarket -d supermarket"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis-main:
+    image: redis:7-alpine
+    container_name: supermarket-redis-main
+    ports:
+      - "63790:6379"
+    volumes:
+      - ./supermarket-redis-main:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+# volumes:
+#   supermarket-postgres-main:
+#   supermarket-redis-main:

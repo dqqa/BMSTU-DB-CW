@@ -1,0 +1,28 @@
+version: "3.9"
+
+services:
+  postgres-integration:
+    image: postgres:17
+    container_name: supermarket-postgres-integration
+    environment:
+      POSTGRES_DB: supermarket_integration
+      POSTGRES_USER: supermarket
+      POSTGRES_PASSWORD: supermarket
+    ports:
+      - "55432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U supermarket -d supermarket_integration"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis-integration:
+    image: redis:7-alpine
+    container_name: supermarket-redis-integration
+    ports:
+      - "63890:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
