@@ -13,4 +13,6 @@ public interface ICourierRepository
     Task<Courier> AddAsync(Courier courier, CancellationToken cancellationToken = default);
 
     Task UpdateAsync(Courier courier, CancellationToken cancellationToken = default);
+
+    Task DeleteAsync(long courierId, CancellationToken cancellationToken = default);
 }

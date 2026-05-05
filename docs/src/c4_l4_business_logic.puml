@@ -169,6 +169,8 @@ interface IAuthService {
 interface IUserService {
     +GetUserByIdAsync(userId) : Task<User>
     +UpdateUserRoleAsync(userId, newRole) : Task<User>
+    +UpdateContactInfoAsync(userId, fullName, email, phone) : Task<User>
+    +ChangePasswordAsync(userId, currentPassword, newPassword) : Task
 }
 
 interface IStoreService {
@@ -241,8 +243,11 @@ class AuthService {
 
 class UserService {
     -_userRepository : IUserRepository
+    -_passwordHasher : IPasswordHasher
     +GetUserByIdAsync(userId) : Task<User>
     +UpdateUserRoleAsync(userId, newRole) : Task<User>
+    +UpdateContactInfoAsync(userId, fullName, email, phone) : Task<User>
+    +ChangePasswordAsync(userId, currentPassword, newPassword) : Task
 }
 
 class StoreService {
@@ -409,6 +414,7 @@ ManagerService ..|> IManagerService
 AuthService --> User : использует
 AuthService --> IPasswordHasher : зависит от
 UserService --> User : использует
+UserService --> IPasswordHasher : зависит от
 StoreService --> Store : использует
 ProductService --> Product : использует
 ProductService --> Category : использует

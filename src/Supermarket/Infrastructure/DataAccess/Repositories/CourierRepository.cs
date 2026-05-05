@@ -66,4 +66,15 @@ public sealed class CourierRepository : ICourierRepository
         entity.UserId = courier.UserId;
         await SaveChangesAsync(_dbContext, cancellationToken);
     }
+
+    public async Task DeleteAsync(long courierId, CancellationToken cancellationToken = default)
+    {
+        ValidatePositiveId(courierId, nameof(courierId));
+
+        var entity = await _dbContext.Couriers.SingleOrDefaultAsync(x => x.Id == courierId, cancellationToken)
+            ?? throw new NotFoundException("Курьер не найден.");
+
+        _dbContext.Couriers.Remove(entity);
+        await SaveChangesAsync(_dbContext, cancellationToken);
+    }
 }

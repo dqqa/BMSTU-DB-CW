@@ -13,4 +13,6 @@ public interface IManagerRepository
     Task<Manager> AddAsync(Manager manager, CancellationToken cancellationToken = default);
 
     Task UpdateAsync(Manager manager, CancellationToken cancellationToken = default);
+
+    Task DeleteAsync(long managerId, CancellationToken cancellationToken = default);
 }

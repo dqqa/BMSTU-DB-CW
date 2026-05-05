@@ -109,6 +109,7 @@ interface ICourierRepository {
     +GetCouriersAsync() : Task<IReadOnlyCollection<Courier>>
     +AddAsync(courier) : Task<Courier>
     +UpdateAsync(courier) : Task
+    +DeleteAsync(courierId) : Task
 }
 
 interface IManagerRepository {
@@ -117,6 +118,7 @@ interface IManagerRepository {
     +GetByStoreIdAsync(storeId) : Task<IReadOnlyCollection<Manager>>
     +AddAsync(manager) : Task<Manager>
     +UpdateAsync(manager) : Task
+    +DeleteAsync(managerId) : Task
 }
 
 interface ICacheRepository {
@@ -422,6 +424,7 @@ class CourierRepository {
     +GetCouriersAsync() : Task<IReadOnlyCollection<Courier>>
     +AddAsync(courier) : Task<Courier>
     +UpdateAsync(courier) : Task
+    +DeleteAsync(courierId) : Task
 }
 
 class ManagerRepository {
@@ -431,6 +434,7 @@ class ManagerRepository {
     +GetByStoreIdAsync(storeId) : Task<IReadOnlyCollection<Manager>>
     +AddAsync(manager) : Task<Manager>
     +UpdateAsync(manager) : Task
+    +DeleteAsync(managerId) : Task
 }
 
 class RedisCacheRepository {

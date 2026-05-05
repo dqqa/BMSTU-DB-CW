@@ -575,6 +575,12 @@ internal sealed class InMemoryCourierRepository : ICourierRepository
         _couriers[courier.Id] = courier;
         return Task.CompletedTask;
     }
+
+    public Task DeleteAsync(long courierId, CancellationToken cancellationToken = default)
+    {
+        _couriers.Remove(courierId);
+        return Task.CompletedTask;
+    }
 }
 
 internal sealed class InMemoryManagerRepository : IManagerRepository
@@ -609,6 +615,12 @@ internal sealed class InMemoryManagerRepository : IManagerRepository
     public Task UpdateAsync(Manager manager, CancellationToken cancellationToken = default)
     {
         _managers[manager.Id] = manager;
+        return Task.CompletedTask;
+    }
+
+    public Task DeleteAsync(long managerId, CancellationToken cancellationToken = default)
+    {
+        _managers.Remove(managerId);
         return Task.CompletedTask;
     }
 }

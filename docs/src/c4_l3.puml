@@ -1,5 +1,5 @@
 @startuml
-!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+!include ../vendor/C4-PlantUML/C4_Component.puml
 
 title Система управления сетью супермаркетов. Уровень L3
 
@@ -7,23 +7,24 @@ top to bottom direction
 
 Person(actor, "Пользователь / Гость / Менеджер / Администратор / Курьер", "Любой актор системы")
 
-System_Boundary(supermarket, "Веб-приложение [ASP.NET Core MVC]") {
+System_Boundary(supermarket, "Приложение Supermarket") {
+    Component(tech_ui, "Technological UI", "Console menus + role flows", "Консольное приложение для системного тестирования.")
     Component(ui, "UI", "Razor Views, HTML/CSS/JS", "Рендерит HTML-страницы")
-    
     Component(controllers, "Controllers", "Controllers + DTOs", "Принимает HTTP-запросы, вызывает бизнес-логику")
-    
     Component(domain, "Domain", "Services + Entities + IRepository", "Доменные сущности, бизнес-логика, интерфейсы репозиториев")
-    
     Component(dataaccess, "DataAccess", "Repositories + ORM Entities", "Реализует интерфейсы репозиториев")
 }
 
 ContainerDb(database, "База данных", "PostgreSQL", "Основное хранилище данных")
 ContainerDb(cache, "Кеш", "Redis", "Товары, отзывы, корзины пользователей")
 
+Rel(actor, tech_ui, "Использует для системного тестирования", "Console I/O")
 Rel(actor, ui, "Использует", "HTTP")
+Rel(tech_ui, domain, "Вызывает сервисы")
+Rel(tech_ui, dataaccess, "Читает и изменяет данные там, где нет отдельного сервиса")
 Rel(ui, controllers, "Зависит от")
 Rel(controllers, domain, "Зависит от")
-Rel(dataaccess, domain, "Зависит от")
+Rel(domain, dataaccess, "Использует интерфейсы репозиториев")
 Rel(dataaccess, database, "Зависит от")
 Rel(dataaccess, cache, "Зависит от")
 

@@ -3,6 +3,7 @@
 /*.md
 /.codex
 /.agents
+/docs/vendor/*
 
 drafts/*
 lab_tasks/*

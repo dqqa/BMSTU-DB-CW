@@ -1,5 +1,5 @@
 @startuml
-!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+!include ../vendor/C4-PlantUML/C4_Container.puml
 
 title Система управления сетью супермаркетов. Уровень L2
 
@@ -12,16 +12,25 @@ Person(admin, "Администратор", "Технический админи
 Person(courier, "Курьер", "Курьер доставки. Доставляет заказы клиентам.")
 
 System_Boundary(supermarket, "Supermarket") {
+    Container(tech_ui, "Технологический UI", "C# (.NET 10 Console)", "Консольное приложение для системного тестирования. Меню по ролям, навигация по всем use case.")
     Container(web_app, "Веб-приложение", "C# (.NET 10)", "MPA монолитный бэкенд. Обработка HTTP-запросов, бизнес-логика заказов и оплаты, аутентификация пользователей.")
-    
+    Container(domain, "Компонент бизнес-логики", "C# / Domain Services", "Доменные сервисы, сущности, интерфейсы репозиториев.")
+    Container(data_access, "Компонент доступа к данным", "EF Core + Repository + Redis decorators", "Реализация репозиториев, транзакций, инициализации БД и кеша.")
     ContainerDb(db, "База данных", "PostgreSQL", "Хранение постоянных данных: пользователи, заказы, история, структура магазинов, сотрудники.")
-    
     ContainerDb(cache, "Кеш", "Redis", "Хранение часто запрашиваемых данных: каталог товаров, отзывы, временные корзины пользователей.")
-    
-    Rel(web_app, db, "Читает и записывает данные", "JDBC")
-    Rel(web_app, cache, "Читает и записывает кеш", "Redis Protocol")
+
+    Rel(tech_ui, domain, "Вызывает сервисы и сценарии", "In-process")
+    Rel(web_app, domain, "Вызывает сервисы и сценарии", "HTTPS / In-process")
+    Rel(domain, data_access, "Использует интерфейсы репозиториев", "In-process")
+    Rel(data_access, db, "Читает и записывает данные", "Npgsql / SQL")
+    Rel(data_access, cache, "Читает и записывает кеш", "Redis Protocol")
 }
 
+Rel(guest, tech_ui, "Использует для системного тестирования", "Console I/O")
+Rel(user, tech_ui, "Использует для системного тестирования", "Console I/O")
+Rel(manager, tech_ui, "Использует для системного тестирования", "Console I/O")
+Rel(admin, tech_ui, "Использует для системного тестирования", "Console I/O")
+Rel(courier, tech_ui, "Использует для системного тестирования", "Console I/O")
 Rel(guest, web_app, "Просматривает страницы", "HTTPS")
 Rel(user, web_app, "Покупает товары, управляет профилем и заказами", "HTTPS")
 Rel(manager, web_app, "Управляет каталогом и заказами", "HTTPS")

@@ -218,7 +218,7 @@ public sealed class TechnologicalConsoleApp
         switch (choice)
         {
             case 1:
-                await ShowUserProfileAsync(session, cancellationToken);
+                await RunProfileMenuAsync(session, cancellationToken);
                 break;
             case 2:
                 await RunCustomerCatalogMenuAsync(cancellationToken);
@@ -259,15 +259,17 @@ public sealed class TechnologicalConsoleApp
                 "3 - Каталог товаров",
                 "4 - Остатки магазина",
                 "5 - Модерация отзывов",
+                "6 - Доставка заказов",
+                "7 - Покупки как пользователь",
                 "0 - Выйти из аккаунта"
             ],
             0,
-            5);
+            7);
 
         switch (choice)
         {
             case 1:
-                await ShowManagerProfileAsync(session, cancellationToken);
+                await RunProfileMenuAsync(session, cancellationToken);
                 break;
             case 2:
                 await RunManagerOrdersMenuAsync(session.ManagerProfile, cancellationToken);
@@ -280,6 +282,12 @@ public sealed class TechnologicalConsoleApp
                 break;
             case 5:
                 await RunReviewModerationMenuAsync("Отзывы магазина", cancellationToken);
+                break;
+            case 6:
+                await RunManagerDeliveryMenuAsync(session.ManagerProfile, cancellationToken);
+                break;
+            case 7:
+                await RunShoppingMenuAsync(session, cancellationToken);
                 break;
             case 0:
                 return true;
@@ -305,15 +313,16 @@ public sealed class TechnologicalConsoleApp
                 "3 - Взять заказ в доставку",
                 "4 - Мои активные доставки",
                 "5 - Завершить доставку",
+                "6 - Покупки как пользователь",
                 "0 - Выйти из аккаунта"
             ],
             0,
-            5);
+            6);
 
         switch (choice)
         {
             case 1:
-                await ShowCourierProfileAsync(session, cancellationToken);
+                await RunProfileMenuAsync(session, cancellationToken);
                 break;
             case 2:
                 await ShowCourierAvailableOrdersAsync(cancellationToken);
@@ -326,6 +335,9 @@ public sealed class TechnologicalConsoleApp
                 break;
             case 5:
                 await CompleteCourierOrderAsync(session.CourierProfile.Id, cancellationToken);
+                break;
+            case 6:
+                await RunShoppingMenuAsync(session, cancellationToken);
                 break;
             case 0:
                 return true;
@@ -347,15 +359,16 @@ public sealed class TechnologicalConsoleApp
                 "6 - Пользователи и роли",
                 "7 - Профили сотрудников",
                 "8 - Заполнить демонстрационные данные",
+                "9 - Покупки как пользователь",
                 "0 - Выйти из аккаунта"
             ],
             0,
-            8);
+            9);
 
         switch (choice)
         {
             case 1:
-                await ShowUserProfileAsync(session, cancellationToken);
+                await RunProfileMenuAsync(session, cancellationToken);
                 break;
             case 2:
                 await RunCategoriesMenuAsync(cancellationToken);
@@ -377,6 +390,9 @@ public sealed class TechnologicalConsoleApp
                 break;
             case 8:
                 await SeedDemoDataAsync(cancellationToken);
+                break;
+            case 9:
+                await RunShoppingMenuAsync(session, cancellationToken);
                 break;
             case 0:
                 return true;
@@ -409,6 +425,48 @@ public sealed class TechnologicalConsoleApp
             case 3:
                 await ShowProductsByCategoryAsync(cancellationToken);
                 break;
+        }
+    }
+
+    private async Task RunShoppingMenuAsync(AuthenticatedSession session, CancellationToken cancellationToken)
+    {
+        while (true)
+        {
+            var choice = ReadMenuChoice(
+                "Покупки как пользователь",
+                [
+                    "1 - Каталог и поиск",
+                    "2 - Карточка товара и отзывы",
+                    "3 - Корзина",
+                    "4 - Адреса",
+                    "5 - Заказы",
+                    "0 - Назад"
+                ],
+                0,
+                5);
+
+            switch (choice)
+            {
+                case 1:
+                    await RunCustomerCatalogMenuAsync(cancellationToken);
+                    break;
+                case 2:
+                    await ShowProductDetailsAsync(session, cancellationToken);
+                    break;
+                case 3:
+                    await RunCartMenuAsync(session, cancellationToken);
+                    break;
+                case 4:
+                    await RunAddressMenuAsync(session, cancellationToken);
+                    break;
+                case 5:
+                    await RunCustomerOrdersMenuAsync(session, cancellationToken);
+                    break;
+                case 0:
+                    return;
+            }
+
+            Pause();
         }
     }
 
@@ -624,6 +682,40 @@ public sealed class TechnologicalConsoleApp
                     break;
                 case 3:
                     await DeleteStoreInventoryAsync(manager.StoreId, cancellationToken);
+                    break;
+                case 0:
+                    return;
+            }
+
+            Pause();
+        }
+    }
+
+    private async Task RunManagerDeliveryMenuAsync(Manager manager, CancellationToken cancellationToken)
+    {
+        while (true)
+        {
+            var choice = ReadMenuChoice(
+                "Доставка заказов магазина",
+                [
+                    "1 - Показать заказы на доставку",
+                    "2 - Назначить курьера",
+                    "3 - Завершить доставку",
+                    "0 - Назад"
+                ],
+                0,
+                3);
+
+            switch (choice)
+            {
+                case 1:
+                    await ShowManagerDeliveryOrdersAsync(manager.StoreId, cancellationToken);
+                    break;
+                case 2:
+                    await AssignCourierToStoreOrderAsync(manager.StoreId, cancellationToken);
+                    break;
+                case 3:
+                    await CompleteStoreDeliveryAsync(manager.StoreId, cancellationToken);
                     break;
                 case 0:
                     return;
@@ -885,6 +977,89 @@ public sealed class TechnologicalConsoleApp
         Console.WriteLine("  courier@supermarket.local / StrongPass1");
     }
 
+    private async Task RunProfileMenuAsync(AuthenticatedSession session, CancellationToken cancellationToken)
+    {
+        while (true)
+        {
+            var choice = ReadMenuChoice(
+                "Профиль",
+                [
+                    "1 - Показать профиль",
+                    "2 - Изменить ФИО, email и телефон",
+                    "3 - Изменить пароль",
+                    "0 - Назад"
+                ],
+                0,
+                3);
+
+            switch (choice)
+            {
+                case 1:
+                    await ShowActorProfileAsync(session, cancellationToken);
+                    break;
+                case 2:
+                    session = await UpdateMyContactInfoAsync(session, cancellationToken);
+                    break;
+                case 3:
+                    await ChangeMyPasswordAsync(session, cancellationToken);
+                    break;
+                case 0:
+                    return;
+            }
+
+            Pause();
+        }
+    }
+
+    private async Task ShowActorProfileAsync(AuthenticatedSession session, CancellationToken cancellationToken)
+    {
+        switch (session.ActorRole)
+        {
+            case ApplicationActorRole.Manager:
+                await ShowManagerProfileAsync(session, cancellationToken);
+                break;
+            case ApplicationActorRole.Courier:
+                await ShowCourierProfileAsync(session, cancellationToken);
+                break;
+            default:
+                await ShowUserProfileAsync(session, cancellationToken);
+                break;
+        }
+    }
+
+    private async Task<AuthenticatedSession> UpdateMyContactInfoAsync(
+        AuthenticatedSession session,
+        CancellationToken cancellationToken)
+    {
+        var fullName = ReadRequiredString("ФИО");
+        var email = ReadRequiredString("Email");
+        var phone = ReadOptionalString("Телефон");
+
+        await _userService.UpdateContactInfoAsync(
+            session.User.Id,
+            fullName,
+            email,
+            phone,
+            cancellationToken);
+
+        Console.WriteLine("Контактные данные обновлены.");
+        return await ReloadSessionAsync(session.User.Id, cancellationToken);
+    }
+
+    private async Task ChangeMyPasswordAsync(
+        AuthenticatedSession session,
+        CancellationToken cancellationToken)
+    {
+        var currentPassword = ReadRequiredString("Текущий пароль");
+        var newPassword = ReadRequiredString("Новый пароль");
+        await _userService.ChangePasswordAsync(
+            session.User.Id,
+            currentPassword,
+            newPassword,
+            cancellationToken);
+        Console.WriteLine("Пароль обновлен.");
+    }
+
     private async Task ShowUserProfileAsync(AuthenticatedSession session, CancellationToken cancellationToken)
     {
         Console.WriteLine($"Id: {session.User.Id}");
@@ -977,7 +1152,7 @@ public sealed class TechnologicalConsoleApp
             }
         }
 
-        if (session?.ActorRole != ApplicationActorRole.Customer)
+        if (session is null)
         {
             return;
         }
@@ -1465,27 +1640,35 @@ public sealed class TechnologicalConsoleApp
             ?? throw new NotFoundException("Пользователь не найден.");
 
         var choice = ReadMenuChoice(
-            "Новая системная роль",
+            "Новая роль пользователя",
             [
-                "1 - User",
-                "2 - Manager",
-                "3 - Administrator",
-                "4 - Guest"
+                "1 - Клиент",
+                "2 - Менеджер",
+                "3 - Курьер",
+                "4 - Администратор",
+                "5 - Гость"
             ],
             1,
-            4);
+            5);
 
-        var role = choice switch
+        switch (choice)
         {
-            1 => UserRole.User,
-            2 => UserRole.Manager,
-            3 => UserRole.Administrator,
-            4 => UserRole.Guest,
-            _ => throw new InvalidOperationException()
-        };
-
-        var updated = await _userService.UpdateUserRoleAsync(user.Id, role, cancellationToken);
-        Console.WriteLine($"Роль обновлена: {updated.Role}");
+            case 1:
+                await ApplyCustomerRoleAsync(user, cancellationToken);
+                break;
+            case 2:
+                await ApplyManagerRoleAsync(user, cancellationToken);
+                break;
+            case 3:
+                await ApplyCourierRoleAsync(user, cancellationToken);
+                break;
+            case 4:
+                await ApplyAdministratorRoleAsync(user, cancellationToken);
+                break;
+            case 5:
+                await ApplyGuestRoleAsync(user, cancellationToken);
+                break;
+        }
     }
 
     private async Task UpsertManagerProfileAsync(CancellationToken cancellationToken)
@@ -1494,9 +1677,49 @@ public sealed class TechnologicalConsoleApp
         var user = await _userRepository.GetByLoginAsync(login, cancellationToken)
             ?? throw new NotFoundException("Пользователь не найден.");
 
+        await ApplyManagerRoleAsync(user, cancellationToken);
+    }
+
+    private async Task UpsertCourierProfileAsync(CancellationToken cancellationToken)
+    {
+        var login = ReadRequiredString("Логин пользователя курьера");
+        var user = await _userRepository.GetByLoginAsync(login, cancellationToken)
+            ?? throw new NotFoundException("Пользователь не найден.");
+
+        await ApplyCourierRoleAsync(user, cancellationToken);
+    }
+
+    private async Task ApplyCustomerRoleAsync(User user, CancellationToken cancellationToken)
+    {
+        await RemoveStaffProfilesAsync(user.Id, cancellationToken);
+        var updated = await _userService.UpdateUserRoleAsync(user.Id, UserRole.User, cancellationToken);
+        Console.WriteLine($"Пользователь переведен в роль клиента. Системная роль: {updated.Role}");
+    }
+
+    private async Task ApplyGuestRoleAsync(User user, CancellationToken cancellationToken)
+    {
+        await RemoveStaffProfilesAsync(user.Id, cancellationToken);
+        var updated = await _userService.UpdateUserRoleAsync(user.Id, UserRole.Guest, cancellationToken);
+        Console.WriteLine($"Пользователь переведен в роль гостя. Системная роль: {updated.Role}");
+    }
+
+    private async Task ApplyAdministratorRoleAsync(User user, CancellationToken cancellationToken)
+    {
+        await RemoveStaffProfilesAsync(user.Id, cancellationToken);
+        var updated = await _userService.UpdateUserRoleAsync(user.Id, UserRole.Administrator, cancellationToken);
+        Console.WriteLine($"Пользователь переведен в роль администратора. Системная роль: {updated.Role}");
+    }
+
+    private async Task ApplyManagerRoleAsync(User user, CancellationToken cancellationToken)
+    {
         await ShowStoresAsync(cancellationToken);
         var storeId = ReadLong("Id магазина", 1);
         var existing = await _managerRepository.GetByUserIdAsync(user.Id, cancellationToken);
+        var courier = await _courierRepository.GetByUserIdAsync(user.Id, cancellationToken);
+        if (courier is not null)
+        {
+            await _courierRepository.DeleteAsync(courier.Id, cancellationToken);
+        }
 
         if (user.Role != UserRole.Manager)
         {
@@ -1521,11 +1744,18 @@ public sealed class TechnologicalConsoleApp
         Console.WriteLine("Профиль менеджера обновлен.");
     }
 
-    private async Task UpsertCourierProfileAsync(CancellationToken cancellationToken)
+    private async Task ApplyCourierRoleAsync(User user, CancellationToken cancellationToken)
     {
-        var login = ReadRequiredString("Логин пользователя курьера");
-        var user = await _userRepository.GetByLoginAsync(login, cancellationToken)
-            ?? throw new NotFoundException("Пользователь не найден.");
+        var manager = await _managerRepository.GetByUserIdAsync(user.Id, cancellationToken);
+        if (manager is not null)
+        {
+            await _managerRepository.DeleteAsync(manager.Id, cancellationToken);
+        }
+
+        if (user.Role != UserRole.User)
+        {
+            await _userService.UpdateUserRoleAsync(user.Id, UserRole.User, cancellationToken);
+        }
 
         var existing = await _courierRepository.GetByUserIdAsync(user.Id, cancellationToken);
         if (existing is null)
@@ -1538,6 +1768,21 @@ public sealed class TechnologicalConsoleApp
         existing.UserId = user.Id;
         await _courierRepository.UpdateAsync(existing, cancellationToken);
         Console.WriteLine("Профиль курьера подтвержден.");
+    }
+
+    private async Task RemoveStaffProfilesAsync(long userId, CancellationToken cancellationToken)
+    {
+        var manager = await _managerRepository.GetByUserIdAsync(userId, cancellationToken);
+        if (manager is not null)
+        {
+            await _managerRepository.DeleteAsync(manager.Id, cancellationToken);
+        }
+
+        var courier = await _courierRepository.GetByUserIdAsync(userId, cancellationToken);
+        if (courier is not null)
+        {
+            await _courierRepository.DeleteAsync(courier.Id, cancellationToken);
+        }
     }
 
     private async Task ShowManagersByStoreAsync(CancellationToken cancellationToken)
@@ -1612,6 +1857,87 @@ public sealed class TechnologicalConsoleApp
 
         await _courierService.UpdateDeliveryStatusAsync(orderId, OrderStatus.Delivered, cancellationToken);
         Console.WriteLine("Доставка завершена.");
+    }
+
+    private async Task ShowManagerDeliveryOrdersAsync(long storeId, CancellationToken cancellationToken)
+    {
+        var orders = await GetOrdersByStoreWithItemsAsync(storeId, cancellationToken);
+        var deliveryOrders = orders
+            .Where(x => x.DeliveryType == DeliveryType.Courier)
+            .Where(x => x.Status is OrderStatus.Confirmed or OrderStatus.Preparing or OrderStatus.OutForDelivery)
+            .OrderByDescending(x => x.CreatedAtUtc)
+            .ToArray();
+
+        Console.WriteLine($"Заказов магазина на доставку: {deliveryOrders.Length}");
+        await PrintDeliveryOrdersAsync(deliveryOrders, cancellationToken);
+    }
+
+    private async Task AssignCourierToStoreOrderAsync(long storeId, CancellationToken cancellationToken)
+    {
+        await ShowManagerDeliveryOrdersAsync(storeId, cancellationToken);
+        await ShowCouriersAsync(cancellationToken);
+
+        var orderId = ReadLong("Id заказа", 1);
+        var courierId = ReadLong("Id курьера", 1);
+        var order = await LoadStoreOrderAsync(storeId, orderId, cancellationToken);
+
+        if (order.DeliveryType != DeliveryType.Courier)
+        {
+            throw new ValidationException("Курьера можно назначить только на заказ с доставкой.");
+        }
+
+        if (order.Status is not OrderStatus.Confirmed and not OrderStatus.Preparing)
+        {
+            throw new ValidationException("Курьера можно назначить только на подтвержденный или собираемый заказ.");
+        }
+
+        var updated = await _courierService.AssignCourierToOrderAsync(courierId, orderId, cancellationToken);
+        Console.WriteLine($"Курьер назначен. Статус заказа: {updated.Status}");
+    }
+
+    private async Task CompleteStoreDeliveryAsync(long storeId, CancellationToken cancellationToken)
+    {
+        await ShowManagerDeliveryOrdersAsync(storeId, cancellationToken);
+
+        var orderId = ReadLong("Id заказа", 1);
+        var order = await LoadStoreOrderAsync(storeId, orderId, cancellationToken);
+        if (order.Status != OrderStatus.OutForDelivery)
+        {
+            throw new ValidationException("Завершить можно только заказ в статусе OutForDelivery.");
+        }
+
+        await _courierService.UpdateDeliveryStatusAsync(orderId, OrderStatus.Delivered, cancellationToken);
+        Console.WriteLine("Доставка завершена менеджером.");
+    }
+
+    private async Task<Order> LoadStoreOrderAsync(
+        long storeId,
+        long orderId,
+        CancellationToken cancellationToken)
+    {
+        var order = await _orderRepository.GetByIdAsync(orderId, cancellationToken)
+            ?? throw new NotFoundException("Заказ не найден.");
+
+        if (order.StoreId != storeId)
+        {
+            throw new ValidationException("Заказ не относится к магазину менеджера.");
+        }
+
+        order.Items = (await _orderItemRepository.GetByOrderIdAsync(order.Id, cancellationToken)).ToList();
+        return order;
+    }
+
+    private async Task<IReadOnlyCollection<Order>> GetOrdersByStoreWithItemsAsync(
+        long storeId,
+        CancellationToken cancellationToken)
+    {
+        var orders = await _orderRepository.GetByStoreIdAsync(storeId, cancellationToken);
+        foreach (var order in orders)
+        {
+            order.Items = (await _orderItemRepository.GetByOrderIdAsync(order.Id, cancellationToken)).ToList();
+        }
+
+        return orders;
     }
 
     private async Task<IReadOnlyCollection<Order>> GetOrdersAcrossAllStoresAsync(CancellationToken cancellationToken)

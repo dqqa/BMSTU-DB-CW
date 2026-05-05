@@ -73,4 +73,15 @@ public sealed class ManagerRepository : IManagerRepository
         entity.HiredAtUtc = manager.HiredAtUtc;
         await SaveChangesAsync(_dbContext, cancellationToken);
     }
+
+    public async Task DeleteAsync(long managerId, CancellationToken cancellationToken = default)
+    {
+        ValidatePositiveId(managerId, nameof(managerId));
+
+        var entity = await _dbContext.Managers.SingleOrDefaultAsync(x => x.Id == managerId, cancellationToken)
+            ?? throw new NotFoundException("Менеджер не найден.");
+
+        _dbContext.Managers.Remove(entity);
+        await SaveChangesAsync(_dbContext, cancellationToken);
+    }
 }
