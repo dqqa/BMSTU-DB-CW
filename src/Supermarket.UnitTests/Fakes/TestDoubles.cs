@@ -10,6 +10,11 @@ internal sealed class FakeClock : IClock
     public DateTime UtcNow { get; set; }
 }
 
+internal sealed class FakeOrderSettings : IOrderSettings
+{
+    public TimeSpan PaymentTimeout { get; set; } = TimeSpan.FromMinutes(10);
+}
+
 internal sealed class FakePasswordHasher : IPasswordHasher
 {
     public string Hash(string password) => $"HASH::{password}";

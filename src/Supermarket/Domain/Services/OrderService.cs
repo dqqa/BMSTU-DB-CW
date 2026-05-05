@@ -9,11 +9,10 @@ namespace Supermarket.Domain.Services;
 
 public sealed class OrderService : IOrderService
 {
-    private static readonly TimeSpan PaymentTimeout = TimeSpan.FromMinutes(10);
-
     private readonly IAddressRepository _addressRepository;
     private readonly ICartRepository _cartRepository;
     private readonly IClock _clock;
+    private readonly IOrderSettings _orderSettings;
     private readonly IOrderItemRepository _orderItemRepository;
     private readonly IOrderRepository _orderRepository;
     private readonly IProductRepository _productRepository;
@@ -25,6 +24,7 @@ public sealed class OrderService : IOrderService
         IAddressRepository addressRepository,
         ICartRepository cartRepository,
         IClock clock,
+        IOrderSettings orderSettings,
         IOrderItemRepository orderItemRepository,
         IOrderRepository orderRepository,
         IProductRepository productRepository,
@@ -35,6 +35,7 @@ public sealed class OrderService : IOrderService
         _addressRepository = addressRepository;
         _cartRepository = cartRepository;
         _clock = clock;
+        _orderSettings = orderSettings;
         _orderItemRepository = orderItemRepository;
         _orderRepository = orderRepository;
         _productRepository = productRepository;
@@ -127,7 +128,7 @@ public sealed class OrderService : IOrderService
                 DeliveryType = request.DeliveryType,
                 Status = OrderStatus.Pending,
                 CreatedAtUtc = createdAtUtc,
-                PayBeforeUtc = createdAtUtc.Add(PaymentTimeout),
+                PayBeforeUtc = createdAtUtc.Add(_orderSettings.PaymentTimeout),
                 DeliverAtUtc = request.DeliverAtUtc,
                 Items = cart.Items.Select(item =>
                 {

@@ -5,6 +5,7 @@ using StackExchange.Redis;
 using Supermarket.Domain.Abstractions;
 using Supermarket.Domain.Repositories;
 using Supermarket.Domain.Services;
+using Supermarket.Infrastructure.Configuration;
 using Supermarket.Infrastructure.DataAccess;
 using Supermarket.Infrastructure.DataAccess.Repositories;
 using Supermarket.Infrastructure.DataAccess.Services;
@@ -20,14 +21,9 @@ public static class SupermarketServiceCollectionExtensions
     {
         ArgumentNullException.ThrowIfNull(configuration);
 
-        var postgresConnectionString = configuration.GetConnectionString("Postgres")
-            ?? throw new InvalidOperationException("ConnectionStrings:Postgres is not configured.");
-        var redisConnectionString = configuration.GetConnectionString("Redis")
-            ?? throw new InvalidOperationException("ConnectionStrings:Redis is not configured.");
-
         return services
             .AddSupermarketDomainServices()
-            .AddSupermarketInfrastructure(postgresConnectionString, redisConnectionString);
+            .AddSupermarketInfrastructure(configuration);
     }
 
     public static IServiceCollection AddSupermarketDomainServices(this IServiceCollection services)
@@ -53,12 +49,15 @@ public static class SupermarketServiceCollectionExtensions
 
     public static IServiceCollection AddSupermarketInfrastructure(
         this IServiceCollection services,
-        string postgresConnectionString,
-        string redisConnectionString)
+        IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
-        ArgumentException.ThrowIfNullOrWhiteSpace(postgresConnectionString);
-        ArgumentException.ThrowIfNullOrWhiteSpace(redisConnectionString);
+        ArgumentNullException.ThrowIfNull(configuration);
+
+        var postgresConnectionString = configuration.GetConnectionString("Postgres")
+            ?? throw new InvalidOperationException("ConnectionStrings:Postgres is not configured.");
+        var redisConnectionString = configuration.GetConnectionString("Redis")
+            ?? throw new InvalidOperationException("ConnectionStrings:Redis is not configured.");
 
         services.AddDbContext<SupermarketDbContext>(options => options.UseNpgsql(postgresConnectionString));
 
@@ -74,6 +73,17 @@ public static class SupermarketServiceCollectionExtensions
         services.AddScoped<IClock, SystemClock>();
         services.AddScoped<IPasswordHasher, Pbkdf2PasswordHasher>();
         services.AddScoped<ITransactionManager, EfTransactionManager>();
+        services.AddSingleton<IOrderSettings>(_ =>
+        {
+            var section = configuration.GetSection(OrderSettingsOptions.SectionName);
+            var minutesText = section["PaymentTimeoutMinutes"];
+            var minutes = int.TryParse(minutesText, out var parsedMinutes) ? parsedMinutes : 10;
+
+            return new ConfiguredOrderSettings(new OrderSettingsOptions
+            {
+                PaymentTimeoutMinutes = minutes
+            });
+        });
         services.AddScoped<ICacheRepository, RedisCacheRepository>();
 
         services.AddScoped<IUserRepository, UserRepository>();

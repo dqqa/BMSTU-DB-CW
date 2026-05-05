@@ -84,6 +84,7 @@ public sealed class OrderServiceTests
         var order = await service.CreateOrderAsync(new CreateOrderRequest(7, 1, 10, DeliveryType.Courier));
 
         Assert.Equal(OrderStatus.Pending, order.Status);
+        Assert.Equal(new DateTime(2026, 4, 27, 10, 10, 0, DateTimeKind.Utc), order.PayBeforeUtc);
         Assert.Equal(180m, order.TotalCost);
         Assert.Empty((await cartRepository.GetByUserIdAsync(7))!.Items);
         Assert.Equal(3, storeProducts.Single().Quantity);
@@ -240,6 +241,37 @@ public sealed class OrderServiceTests
     }
 
     [Fact]
+    public async Task CreateOrderAsync_UsesConfiguredPaymentTimeout()
+    {
+        var clock = new FakeClock { UtcNow = new DateTime(2026, 4, 27, 10, 0, 0, DateTimeKind.Utc) };
+        var settings = new FakeOrderSettings { PaymentTimeout = TimeSpan.FromMinutes(25) };
+
+        var service = CreateOrderService(
+            new InMemoryCartRepository(
+            [
+                new Cart
+                {
+                    Id = 1,
+                    UserId = 7,
+                    CreatedAtUtc = clock.UtcNow,
+                    Items = [new CartItem { ProductId = 1, Quantity = 1 }]
+                }
+            ]),
+            new InMemoryStoreProductRepository([new StoreProduct { StoreId = 1, ProductId = 1, Quantity = 5 }]),
+            new InMemoryProductRepository([new Product { Id = 1, Name = "Молоко", Price = 100m }]),
+            new InMemoryStoreRepository([new Store { Id = 1, Address = "Store 1" }]),
+            new InMemoryAddressRepository([new Address { Id = 10, UserId = 7, City = "Москва", Street = "Ленина", House = "1", PostalCode = "101000" }]),
+            new InMemoryOrderItemRepository(),
+            new InMemoryOrderRepository(),
+            clock,
+            settings);
+
+        var order = await service.CreateOrderAsync(new CreateOrderRequest(7, 1, 10, DeliveryType.Courier));
+
+        Assert.Equal(clock.UtcNow.AddMinutes(25), order.PayBeforeUtc);
+    }
+
+    [Fact]
     public async Task UpdateOrderStatusAsync_ChangesStatus_WhenTransitionIsValid()
     {
         var orderRepository = new InMemoryOrderRepository(
@@ -367,12 +399,14 @@ public sealed class OrderServiceTests
         InMemoryAddressRepository addressRepository,
         InMemoryOrderItemRepository orderItemRepository,
         InMemoryOrderRepository orderRepository,
-        FakeClock clock)
+        FakeClock clock,
+        FakeOrderSettings? orderSettings = null)
     {
         return new OrderService(
             addressRepository,
             cartRepository,
             clock,
+            orderSettings ?? new FakeOrderSettings(),
             orderItemRepository,
             orderRepository,
             productRepository,

@@ -1,4 +1,5 @@
 using System.Globalization;
+using Microsoft.Extensions.Logging;
 using Supermarket.Domain.Entities;
 using Supermarket.Domain.Enums;
 using Supermarket.Domain.Exceptions;
@@ -10,6 +11,7 @@ namespace Supermarket.TechnologicalUI;
 
 public sealed class TechnologicalConsoleApp
 {
+    private AuthenticatedSession? _currentSession;
     private readonly IAddressService _addressService;
     private readonly IAuthService _authService;
     private readonly ICartService _cartService;
@@ -24,6 +26,7 @@ public sealed class TechnologicalConsoleApp
     private readonly IStaffService _staffService;
     private readonly IStoreService _storeService;
     private readonly IUserService _userService;
+    private readonly ILogger<TechnologicalConsoleApp> _logger;
 
     public TechnologicalConsoleApp(
         IAddressService addressService,
@@ -39,7 +42,8 @@ public sealed class TechnologicalConsoleApp
         IReviewService reviewService,
         IStaffService staffService,
         IStoreService storeService,
-        IUserService userService)
+        IUserService userService,
+        ILogger<TechnologicalConsoleApp> logger)
     {
         _addressService = addressService;
         _authService = authService;
@@ -55,11 +59,13 @@ public sealed class TechnologicalConsoleApp
         _staffService = staffService;
         _storeService = storeService;
         _userService = userService;
+        _logger = logger;
     }
 
     public async Task<int> RunAsync(CancellationToken cancellationToken = default)
     {
         await _databaseInitializer.InitializeAsync(cancellationToken);
+        _logger.LogInformation("Technological UI started.");
 
         while (!cancellationToken.IsCancellationRequested)
         {
@@ -87,6 +93,7 @@ public sealed class TechnologicalConsoleApp
                     {
                         var session = await LoginAsync(cancellationToken);
                         await RunAuthenticatedMenuAsync(session, cancellationToken);
+                        _currentSession = null;
                         break;
                     }
                     case 3:
@@ -104,10 +111,12 @@ public sealed class TechnologicalConsoleApp
             }
             catch (DomainException exception)
             {
+                _logger.LogWarning(exception, "Handled domain exception. Actor={Actor}", DescribeActor(_currentSession));
                 Console.WriteLine($"Ошибка домена: {exception.Message}");
             }
             catch (Exception exception)
             {
+                _logger.LogError(exception, "Unhandled exception. Actor={Actor}", DescribeActor(_currentSession));
                 Console.WriteLine($"Ошибка: {exception.Message}");
             }
 
@@ -123,6 +132,7 @@ public sealed class TechnologicalConsoleApp
         {
             try
             {
+                _currentSession = session;
                 switch (session.ActorRole)
                 {
                     case ApplicationActorRole.Administrator:
@@ -157,16 +167,25 @@ public sealed class TechnologicalConsoleApp
             }
             catch (DomainException exception)
             {
+                _logger.LogWarning(
+                    exception,
+                    "Handled domain exception in authenticated menu. Actor={Actor}",
+                    DescribeActor(session));
                 Console.WriteLine($"Ошибка домена: {exception.Message}");
                 Pause();
             }
             catch (Exception exception)
             {
+                _logger.LogError(
+                    exception,
+                    "Unhandled exception in authenticated menu. Actor={Actor}",
+                    DescribeActor(session));
                 Console.WriteLine($"Ошибка: {exception.Message}");
                 Pause();
             }
 
             session = await ReloadSessionAsync(session.User.Id, cancellationToken);
+            _currentSession = session;
         }
     }
 
@@ -879,6 +898,11 @@ public sealed class TechnologicalConsoleApp
             cancellationToken);
 
         Console.WriteLine($"Пользователь зарегистрирован: Id={user.Id}, роль={user.Role}.");
+        _logger.LogInformation(
+            "User registered successfully. UserId={UserId}; Email={Email}; Login={Login}",
+            user.Id,
+            user.Email,
+            user.Login);
     }
 
     private async Task<AuthenticatedSession> LoginAsync(CancellationToken cancellationToken)
@@ -890,6 +914,11 @@ public sealed class TechnologicalConsoleApp
         var userDto = await _authService.LoginAsync(new LoginRequest(email, password), cancellationToken);
         var session = await ReloadSessionAsync(userDto.Id, cancellationToken);
         Console.WriteLine($"Успешный вход: {session.User.FullName}. Актор: {session.ActorRole}.");
+        _logger.LogInformation(
+            "User logged in successfully. UserId={UserId}; Email={Email}; Role={Role}",
+            session.User.Id,
+            session.User.Email,
+            session.ActorRole);
         return session;
     }
 
@@ -1270,6 +1299,13 @@ public sealed class TechnologicalConsoleApp
             cancellationToken);
 
         Console.WriteLine($"Заказ создан: Id={order.OrderId}, статус={order.Status}, сумма={order.TotalCost:F2}");
+        _logger.LogInformation(
+            "Order created. Actor={Actor}; OrderId={OrderId}; StoreId={StoreId}; DeliveryType={DeliveryType}; TotalCost={TotalCost}",
+            DescribeActor(_currentSession),
+            order.OrderId,
+            order.StoreId,
+            order.DeliveryType,
+            order.TotalCost);
     }
 
     private async Task ConfirmOrderAsync(long userId, CancellationToken cancellationToken)
@@ -1562,18 +1598,23 @@ public sealed class TechnologicalConsoleApp
         {
             case 1:
                 await ApplyCustomerRoleAsync(user.UserId, cancellationToken);
+                _logger.LogInformation("User role updated to Customer. Actor={Actor}; TargetUserId={UserId}", DescribeActor(_currentSession), user.UserId);
                 break;
             case 2:
                 await ApplyManagerRoleAsync(user.UserId, cancellationToken);
+                _logger.LogInformation("User role updated to Manager. Actor={Actor}; TargetUserId={UserId}", DescribeActor(_currentSession), user.UserId);
                 break;
             case 3:
                 await ApplyCourierRoleAsync(user.UserId, cancellationToken);
+                _logger.LogInformation("User role updated to Courier. Actor={Actor}; TargetUserId={UserId}", DescribeActor(_currentSession), user.UserId);
                 break;
             case 4:
                 await ApplyAdministratorRoleAsync(user.UserId, cancellationToken);
+                _logger.LogInformation("User role updated to Administrator. Actor={Actor}; TargetUserId={UserId}", DescribeActor(_currentSession), user.UserId);
                 break;
             case 5:
                 await ApplyGuestRoleAsync(user.UserId, cancellationToken);
+                _logger.LogInformation("User role updated to Guest. Actor={Actor}; TargetUserId={UserId}", DescribeActor(_currentSession), user.UserId);
                 break;
         }
     }
@@ -1754,7 +1795,7 @@ public sealed class TechnologicalConsoleApp
         }
     }
 
-    private static int ReadMenuChoice(string title, IReadOnlyList<string> options, int min, int max)
+    private int ReadMenuChoice(string title, IReadOnlyList<string> options, int min, int max)
     {
         Console.WriteLine();
         Console.WriteLine(title);
@@ -1763,8 +1804,26 @@ public sealed class TechnologicalConsoleApp
             Console.WriteLine(option);
         }
 
-        return ReadInt("Выберите пункт", min, max);
+        var choice = ReadInt("Выберите пункт", min, max);
+        var selectedOption = choice == 0
+            ? "0 - Назад/Выход"
+            : options.FirstOrDefault(x => x.StartsWith($"{choice} -", StringComparison.Ordinal))
+                ?? choice.ToString(CultureInfo.InvariantCulture);
+
+        _logger.LogInformation(
+            "Menu option selected. Actor={Actor}; Menu={Menu}; Choice={Choice}; Option={Option}",
+            DescribeActor(_currentSession),
+            title,
+            choice,
+            selectedOption);
+
+        return choice;
     }
+
+    private static string DescribeActor(AuthenticatedSession? session) =>
+        session is null
+            ? "Anonymous"
+            : $"UserId={session.User.Id}; Role={session.ActorRole}; Login={session.User.Login}";
 
     private static int ReadInt(string prompt, int minValue, int? maxValue = null)
     {
