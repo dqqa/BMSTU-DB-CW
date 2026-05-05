@@ -6,24 +6,32 @@ title Система управления сетью супермаркетов.
 top to bottom direction
 
 Person(actor, "Пользователь / Гость / Менеджер / Администратор / Курьер", "Любой актор системы")
+Person(dev, "Разработчик", "Тестирует систему через CLI.")
 
-System_Boundary(supermarket, "Приложение Supermarket") {
-    Component(tech_ui, "Technological UI", "Console menus + role flows", "Консольное приложение для системного тестирования.")
-    Component(ui, "UI", "Razor Views, HTML/CSS/JS", "Рендерит HTML-страницы")
-    Component(controllers, "Controllers", "Controllers + DTOs", "Принимает HTTP-запросы, вызывает бизнес-логику")
-    Component(domain, "Domain", "Services + Entities + IRepository", "Доменные сущности, бизнес-логика, интерфейсы репозиториев")
-    Component(dataaccess, "DataAccess", "Repositories + ORM Entities", "Реализует интерфейсы репозиториев")
+System_Boundary(web_ui_system, "Веб-приложение (ASP.NET)") {
+    Component(web_ui, "Supermarket", "Razor Views, HTML/CSS/JS", "Рендерит HTML-страницы.")
 }
 
-ContainerDb(database, "База данных", "PostgreSQL", "Основное хранилище данных")
+System_Boundary(tech_ui_system, "Технологический UI (Console)") {
+    Component(tech_ui, "Technological UI", "Console menus + role flows", "Консольное приложение для системного тестирования.")
+}
+
+Component(infra, "Infrastructure", "DependencyInjection", "Связывает интерфейсы с реализациями")
+Component(domain, "Domain", "Services + Entities + IRepository", "Доменные сущности, бизнес-логика, интерфейсы репозиториев")
+Component(dataaccess, "DataAccess", "Repositories + ORM Entities", "Реализует интерфейсы репозиториев")
+
+ContainerDb(database, "База данных", "PostgreSQL", "Основное хранилище\nданных")
 ContainerDb(cache, "Кеш", "Redis", "Товары, отзывы, корзины пользователей")
 
-Rel(actor, tech_ui, "Использует для системного тестирования", "Console I/O")
-Rel(actor, ui, "Использует", "HTTP")
+Rel(dev, tech_ui, "Использует для системного тестирования", "Console I/O")
+Rel(actor, web_ui, "Использует", "HTTP")
+Rel(tech_ui, infra, "Зависит от")
 Rel(tech_ui, domain, "Вызывает сервисы")
-Rel(ui, controllers, "Зависит от")
-Rel(controllers, domain, "Зависит от")
-Rel(domain, dataaccess, "Использует интерфейсы репозиториев")
+Rel(web_ui, domain, "Зависит от")
+Rel(web_ui, infra, "Зависит от")
+Rel(infra, domain, "Зависит от")
+Rel(dataaccess, domain, "Зависит от")
+Rel(dataaccess, infra, "Зависит от")
 Rel(dataaccess, database, "Зависит от")
 Rel(dataaccess, cache, "Зависит от")
 
