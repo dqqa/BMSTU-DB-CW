@@ -18,7 +18,16 @@ public interface IReviewService
         CreateReviewRequest request,
         CancellationToken cancellationToken = default);
 
+    Task<Review> UpdateOwnReviewAsync(
+        long userId,
+        CreateReviewRequest request,
+        CancellationToken cancellationToken = default);
+
     Task<Review> UpdateReviewAsync(Review review, CancellationToken cancellationToken = default);
 
     Task DeleteReviewAsync(long reviewId, long userId, CancellationToken cancellationToken = default);
+
+    Task DeleteOwnReviewAsync(long userId, long productId, CancellationToken cancellationToken = default);
+
+    Task DeleteReviewAsModeratorAsync(long reviewId, CancellationToken cancellationToken = default);
 }

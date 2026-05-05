@@ -67,19 +67,49 @@ public sealed class CourierServiceTests
         var service = CreateService(
             [new Courier { Id = 1, UserId = 7 }],
             [new Order { Id = 5, UserId = 10, StoreId = 1, AddressId = 1, Status = OrderStatus.OutForDelivery, DeliveryType = DeliveryType.Courier }],
-            []);
+            [],
+            [new Store { Id = 1, Address = "Store" }],
+            [new Address { Id = 1, UserId = 10, City = "Moscow", Street = "Lenina", House = "1", PostalCode = "101000" }]);
 
         var result = await service.UpdateDeliveryStatusAsync(5, OrderStatus.Delivered);
 
         Assert.Equal(OrderStatus.Delivered, result.Status);
     }
 
+    [Fact]
+    public async Task CompleteOwnDeliveryAsync_ThrowsWhenCourierAssignedToDifferentOrder()
+    {
+        var service = CreateService(
+            [new Courier { Id = 1, UserId = 7 }, new Courier { Id = 2, UserId = 8 }],
+            [new Order
+            {
+                Id = 5,
+                UserId = 10,
+                StoreId = 1,
+                AddressId = 1,
+                CourierId = 2,
+                Status = OrderStatus.OutForDelivery,
+                DeliveryType = DeliveryType.Courier
+            }],
+            [],
+            [new Store { Id = 1, Address = "Store" }],
+            [new Address { Id = 1, UserId = 10, City = "Moscow", Street = "Lenina", House = "1", PostalCode = "101000" }]);
+
+        var action = () => service.CompleteOwnDeliveryAsync(1, 5);
+
+        await Assert.ThrowsAsync<ValidationException>(action);
+    }
+
     private static CourierService CreateService(
         IEnumerable<Courier> couriers,
         IEnumerable<Order> orders,
-        IEnumerable<OrderItem> items) =>
+        IEnumerable<OrderItem> items,
+        IEnumerable<Store>? stores = null,
+        IEnumerable<Address>? addresses = null) =>
         new(
+            new InMemoryAddressRepository(addresses ?? []),
             new InMemoryCourierRepository(couriers),
             new InMemoryOrderItemRepository(items),
-            new InMemoryOrderRepository(orders));
+            new InMemoryOrderRepository(orders),
+            new InMemoryStoreRepository(stores ?? []));
 }

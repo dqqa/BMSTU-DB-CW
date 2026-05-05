@@ -83,6 +83,19 @@ public sealed class ReviewService : IReviewService
         return Map(product, updatedReviews);
     }
 
+    public async Task<Review> UpdateOwnReviewAsync(
+        long userId,
+        CreateReviewRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var review = await _reviewRepository.GetByUserAndProductAsync(userId, request.ProductId, cancellationToken)
+            ?? throw new NotFoundException("У пользователя нет отзыва на этот товар.");
+
+        review.Rating = request.Rating;
+        review.Text = request.Text;
+        return await UpdateReviewAsync(review, cancellationToken);
+    }
+
     public async Task<Review> UpdateReviewAsync(Review review, CancellationToken cancellationToken = default)
     {
         ValidateReview(new CreateReviewRequest(review.ProductId, review.Rating, review.Text));
@@ -111,6 +124,22 @@ public sealed class ReviewService : IReviewService
         {
             throw new ValidationException("Пользователь не может удалить чужой отзыв.");
         }
+
+        await _reviewRepository.DeleteAsync(reviewId, cancellationToken);
+    }
+
+    public async Task DeleteOwnReviewAsync(long userId, long productId, CancellationToken cancellationToken = default)
+    {
+        var review = await _reviewRepository.GetByUserAndProductAsync(userId, productId, cancellationToken)
+            ?? throw new NotFoundException("У пользователя нет отзыва на этот товар.");
+
+        await DeleteReviewAsync(review.Id, userId, cancellationToken);
+    }
+
+    public async Task DeleteReviewAsModeratorAsync(long reviewId, CancellationToken cancellationToken = default)
+    {
+        _ = await _reviewRepository.GetByIdAsync(reviewId, cancellationToken)
+            ?? throw new NotFoundException("Отзыв не найден.");
 
         await _reviewRepository.DeleteAsync(reviewId, cancellationToken);
     }

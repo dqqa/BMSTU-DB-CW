@@ -42,6 +42,13 @@ public sealed class ProductService : IProductService
         return await _productRepository.GetProductsByCategoryAsync(categoryId, cancellationToken);
     }
 
+    public Task<IReadOnlyCollection<Product>> GetProductsByIdsAsync(
+        IReadOnlyCollection<long> productIds,
+        CancellationToken cancellationToken = default) =>
+        productIds.Count == 0
+            ? Task.FromResult<IReadOnlyCollection<Product>>(Array.Empty<Product>())
+            : _productRepository.GetByIdsAsync(productIds, cancellationToken);
+
     public async Task<IReadOnlyCollection<Product>> SearchProductsAsync(
         string query,
         int limit,

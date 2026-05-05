@@ -3,7 +3,6 @@ using Supermarket.Domain.Entities;
 using Supermarket.Domain.Enums;
 using Supermarket.Domain.Exceptions;
 using Supermarket.Domain.Models;
-using Supermarket.Domain.Repositories;
 using Supermarket.Domain.Services;
 using Supermarket.Infrastructure.DataAccess.Services;
 
@@ -11,74 +10,50 @@ namespace Supermarket.TechnologicalUI;
 
 public sealed class TechnologicalConsoleApp
 {
-    private readonly IAddressRepository _addressRepository;
+    private readonly IAddressService _addressService;
     private readonly IAuthService _authService;
     private readonly ICartService _cartService;
-    private readonly ICategoryRepository _categoryRepository;
-    private readonly ICourierRepository _courierRepository;
+    private readonly ICategoryService _categoryService;
     private readonly ICourierService _courierService;
-    private readonly DemoDataSeeder _dataSeeder;
+    private readonly IInventoryService _inventoryService;
     private readonly SupermarketDatabaseInitializer _databaseInitializer;
-    private readonly IManagerRepository _managerRepository;
     private readonly IManagerService _managerService;
-    private readonly IOrderItemRepository _orderItemRepository;
-    private readonly IOrderRepository _orderRepository;
     private readonly IOrderService _orderService;
-    private readonly IProductRepository _productRepository;
     private readonly IProductService _productService;
-    private readonly IReviewRepository _reviewRepository;
     private readonly IReviewService _reviewService;
-    private readonly IStoreProductRepository _storeProductRepository;
-    private readonly IStoreRepository _storeRepository;
+    private readonly IStaffService _staffService;
     private readonly IStoreService _storeService;
-    private readonly IUserRepository _userRepository;
     private readonly IUserService _userService;
 
     public TechnologicalConsoleApp(
-        IAddressRepository addressRepository,
+        IAddressService addressService,
         IAuthService authService,
         ICartService cartService,
-        ICategoryRepository categoryRepository,
-        ICourierRepository courierRepository,
+        ICategoryService categoryService,
         ICourierService courierService,
-        DemoDataSeeder dataSeeder,
+        IInventoryService inventoryService,
         SupermarketDatabaseInitializer databaseInitializer,
-        IManagerRepository managerRepository,
         IManagerService managerService,
-        IOrderItemRepository orderItemRepository,
-        IOrderRepository orderRepository,
         IOrderService orderService,
-        IProductRepository productRepository,
         IProductService productService,
-        IReviewRepository reviewRepository,
         IReviewService reviewService,
-        IStoreProductRepository storeProductRepository,
-        IStoreRepository storeRepository,
+        IStaffService staffService,
         IStoreService storeService,
-        IUserRepository userRepository,
         IUserService userService)
     {
-        _addressRepository = addressRepository;
+        _addressService = addressService;
         _authService = authService;
         _cartService = cartService;
-        _categoryRepository = categoryRepository;
-        _courierRepository = courierRepository;
+        _categoryService = categoryService;
         _courierService = courierService;
-        _dataSeeder = dataSeeder;
+        _inventoryService = inventoryService;
         _databaseInitializer = databaseInitializer;
-        _managerRepository = managerRepository;
         _managerService = managerService;
-        _orderItemRepository = orderItemRepository;
-        _orderRepository = orderRepository;
         _orderService = orderService;
-        _productRepository = productRepository;
         _productService = productService;
-        _reviewRepository = reviewRepository;
         _reviewService = reviewService;
-        _storeProductRepository = storeProductRepository;
-        _storeRepository = storeRepository;
+        _staffService = staffService;
         _storeService = storeService;
-        _userRepository = userRepository;
         _userService = userService;
     }
 
@@ -98,11 +73,10 @@ public sealed class TechnologicalConsoleApp
                         "3 - Просмотреть каталог",
                         "4 - Поиск товара",
                         "5 - Карточка товара и отзывы",
-                        "6 - Заполнить демонстрационные данные",
                         "0 - Выход"
                     ],
                     0,
-                    6);
+                    5);
 
                 switch (choice)
                 {
@@ -123,9 +97,6 @@ public sealed class TechnologicalConsoleApp
                         break;
                     case 5:
                         await ShowProductDetailsAsync(null, cancellationToken);
-                        break;
-                    case 6:
-                        await SeedDemoDataAsync(cancellationToken);
                         break;
                     case 0:
                         return 0;
@@ -358,12 +329,11 @@ public sealed class TechnologicalConsoleApp
                 "5 - Модерация отзывов",
                 "6 - Пользователи и роли",
                 "7 - Профили сотрудников",
-                "8 - Заполнить демонстрационные данные",
-                "9 - Покупки как пользователь",
+                "8 - Покупки как пользователь",
                 "0 - Выйти из аккаунта"
             ],
             0,
-            9);
+            8);
 
         switch (choice)
         {
@@ -389,9 +359,6 @@ public sealed class TechnologicalConsoleApp
                 await RunStaffProfilesMenuAsync(cancellationToken);
                 break;
             case 8:
-                await SeedDemoDataAsync(cancellationToken);
-                break;
-            case 9:
                 await RunShoppingMenuAsync(session, cancellationToken);
                 break;
             case 0:
@@ -928,16 +895,8 @@ public sealed class TechnologicalConsoleApp
 
     private async Task<AuthenticatedSession> ReloadSessionAsync(long userId, CancellationToken cancellationToken)
     {
-        var user = await _userRepository.GetByIdAsync(userId, cancellationToken)
-            ?? throw new NotFoundException("Пользователь не найден.");
-        var manager = await _managerRepository.GetByUserIdAsync(userId, cancellationToken);
-        var courier = await _courierRepository.GetByUserIdAsync(userId, cancellationToken);
-
-        return new AuthenticatedSession(
-            user,
-            ResolveActorRole(user, manager, courier),
-            manager,
-            courier);
+        var state = await _staffService.GetUserActorStateByIdAsync(userId, cancellationToken);
+        return ToSession(state);
     }
 
     private static ApplicationActorRole ResolveActorRole(User user, Manager? manager, Courier? courier)
@@ -960,22 +919,12 @@ public sealed class TechnologicalConsoleApp
         return ApplicationActorRole.Customer;
     }
 
-    private async Task SeedDemoDataAsync(CancellationToken cancellationToken)
-    {
-        var snapshot = await _dataSeeder.SeedAsync(cancellationToken);
-
-        Console.WriteLine("Демонстрационные данные подготовлены.");
-        Console.WriteLine($"Admin user id: {snapshot.AdminUserId}");
-        Console.WriteLine($"Customer user id: {snapshot.CustomerUserId}");
-        Console.WriteLine($"Manager user id: {snapshot.ManagerUserId}, manager id: {snapshot.ManagerId}");
-        Console.WriteLine($"Courier user id: {snapshot.CourierUserId}, courier id: {snapshot.CourierId}");
-        Console.WriteLine($"Store id: {snapshot.StoreId}, category id: {snapshot.CategoryId}");
-        Console.WriteLine("Демо-аккаунты:");
-        Console.WriteLine("  admin@supermarket.local / StrongPass1");
-        Console.WriteLine("  customer@supermarket.local / StrongPass1");
-        Console.WriteLine("  manager@supermarket.local / StrongPass1");
-        Console.WriteLine("  courier@supermarket.local / StrongPass1");
-    }
+    private static AuthenticatedSession ToSession(UserActorState state) =>
+        new(
+            state.User,
+            ResolveActorRole(state.User, state.ManagerProfile, state.CourierProfile),
+            state.ManagerProfile,
+            state.CourierProfile);
 
     private async Task RunProfileMenuAsync(AuthenticatedSession session, CancellationToken cancellationToken)
     {
@@ -1071,7 +1020,7 @@ public sealed class TechnologicalConsoleApp
         Console.WriteLine($"Телефон: {session.User.Phone ?? "-"}");
         Console.WriteLine($"Дата регистрации (UTC): {session.User.CreatedAtUtc:O}");
 
-        var addressCount = (await _addressRepository.GetByUserIdAsync(session.User.Id, cancellationToken)).Count;
+        var addressCount = (await _addressService.GetAddressesByUserIdAsync(session.User.Id, cancellationToken)).Count;
         Console.WriteLine($"Количество адресов: {addressCount}");
     }
 
@@ -1193,7 +1142,7 @@ public sealed class TechnologicalConsoleApp
             return;
         }
 
-        var products = await _productRepository.GetByIdsAsync(cart.Items.Select(x => x.ProductId).Distinct().ToArray(), cancellationToken);
+        var products = await _productService.GetProductsByIdsAsync(cart.Items.Select(x => x.ProductId).Distinct().ToArray(), cancellationToken);
         var productsById = products.ToDictionary(x => x.Id);
 
         foreach (var item in cart.Items)
@@ -1231,7 +1180,7 @@ public sealed class TechnologicalConsoleApp
 
     private async Task ShowAddressesAsync(long userId, CancellationToken cancellationToken)
     {
-        var addresses = await _addressRepository.GetByUserIdAsync(userId, cancellationToken);
+        var addresses = await _addressService.GetAddressesByUserIdAsync(userId, cancellationToken);
         Console.WriteLine($"Адресов: {addresses.Count}");
 
         foreach (var address in addresses)
@@ -1252,7 +1201,7 @@ public sealed class TechnologicalConsoleApp
             PostalCode = ReadRequiredString("Почтовый индекс")
         };
 
-        var created = await _addressRepository.AddAsync(address, cancellationToken);
+        var created = await _addressService.CreateAddressAsync(address, cancellationToken);
         Console.WriteLine($"Адрес добавлен: Id={created.Id}");
     }
 
@@ -1260,13 +1209,7 @@ public sealed class TechnologicalConsoleApp
     {
         await ShowAddressesAsync(userId, cancellationToken);
         var addressId = ReadLong("Id адреса", 1);
-        var address = await _addressRepository.GetByIdAsync(addressId, cancellationToken)
-            ?? throw new NotFoundException("Адрес не найден.");
-
-        if (address.UserId != userId)
-        {
-            throw new ValidationException("Адрес не принадлежит пользователю.");
-        }
+        var address = await _addressService.GetAddressByIdAsync(addressId, cancellationToken);
 
         address.City = ReadRequiredString("Город");
         address.Street = ReadRequiredString("Улица");
@@ -1274,7 +1217,7 @@ public sealed class TechnologicalConsoleApp
         address.Apartment = ReadOptionalString("Квартира");
         address.PostalCode = ReadRequiredString("Почтовый индекс");
 
-        await _addressRepository.UpdateAsync(address, cancellationToken);
+        await _addressService.UpdateAddressAsync(userId, address, cancellationToken);
         Console.WriteLine("Адрес обновлен.");
     }
 
@@ -1282,15 +1225,7 @@ public sealed class TechnologicalConsoleApp
     {
         await ShowAddressesAsync(userId, cancellationToken);
         var addressId = ReadLong("Id адреса", 1);
-        var address = await _addressRepository.GetByIdAsync(addressId, cancellationToken)
-            ?? throw new NotFoundException("Адрес не найден.");
-
-        if (address.UserId != userId)
-        {
-            throw new ValidationException("Адрес не принадлежит пользователю.");
-        }
-
-        await _addressRepository.DeleteAsync(addressId, cancellationToken);
+        await _addressService.DeleteAddressAsync(userId, addressId, cancellationToken);
         Console.WriteLine("Адрес удален.");
     }
 
@@ -1368,10 +1303,10 @@ public sealed class TechnologicalConsoleApp
             .ToArray();
         var products = productIds.Length == 0
             ? Array.Empty<Product>()
-            : await _productRepository.GetByIdsAsync(productIds, cancellationToken);
+            : await _productService.GetProductsByIdsAsync(productIds, cancellationToken);
         var productsById = products.ToDictionary(x => x.Id);
 
-        var categories = await _categoryRepository.GetCategoriesAsync(cancellationToken);
+        var categories = await _categoryService.GetCategoriesAsync(cancellationToken);
         var categoriesById = categories.ToDictionary(x => x.Id);
 
         foreach (var order in orders)
@@ -1401,21 +1336,19 @@ public sealed class TechnologicalConsoleApp
 
     private async Task UpdateReviewAsync(long userId, long productId, CancellationToken cancellationToken)
     {
-        var review = await _reviewRepository.GetByUserAndProductAsync(userId, productId, cancellationToken)
-            ?? throw new NotFoundException("У пользователя нет отзыва на этот товар.");
-
-        review.Rating = ReadInt("Новая оценка (1-5)", 1, 5);
-        review.Text = ReadRequiredString("Новый текст отзыва");
-        await _reviewService.UpdateReviewAsync(review, cancellationToken);
+        await _reviewService.UpdateOwnReviewAsync(
+            userId,
+            new CreateReviewRequest(
+                productId,
+                ReadInt("Новая оценка (1-5)", 1, 5),
+                ReadRequiredString("Новый текст отзыва")),
+            cancellationToken);
         Console.WriteLine("Отзыв обновлен.");
     }
 
     private async Task DeleteReviewAsync(long userId, long productId, CancellationToken cancellationToken)
     {
-        var review = await _reviewRepository.GetByUserAndProductAsync(userId, productId, cancellationToken)
-            ?? throw new NotFoundException("У пользователя нет отзыва на этот товар.");
-
-        await _reviewService.DeleteReviewAsync(review.Id, userId, cancellationToken);
+        await _reviewService.DeleteOwnReviewAsync(userId, productId, cancellationToken);
         Console.WriteLine("Отзыв удален.");
     }
 
@@ -1438,10 +1371,7 @@ public sealed class TechnologicalConsoleApp
         }
 
         var reviewId = ReadLong("Id отзыва", 1);
-        var reviewEntity = await _reviewRepository.GetByIdAsync(reviewId, cancellationToken)
-            ?? throw new NotFoundException("Отзыв не найден.");
-
-        await _reviewRepository.DeleteAsync(reviewEntity.Id, cancellationToken);
+        await _reviewService.DeleteReviewAsModeratorAsync(reviewId, cancellationToken);
         Console.WriteLine("Отзыв удален модератором.");
     }
 
@@ -1488,8 +1418,8 @@ public sealed class TechnologicalConsoleApp
 
     private async Task ShowStoreInventoryAsync(long storeId, CancellationToken cancellationToken)
     {
-        var items = await _storeProductRepository.GetProductsByStoreAsync(storeId, cancellationToken);
-        var products = await _productRepository.GetByIdsAsync(items.Select(x => x.ProductId).Distinct().ToArray(), cancellationToken);
+        var items = await _inventoryService.GetStoreInventoryAsync(storeId, cancellationToken);
+        var products = await _productService.GetProductsByIdsAsync(items.Select(x => x.ProductId).Distinct().ToArray(), cancellationToken);
         var productsById = products.ToDictionary(x => x.Id);
 
         Console.WriteLine($"Остатков: {items.Count}");
@@ -1505,38 +1435,21 @@ public sealed class TechnologicalConsoleApp
         await ShowCatalogAsync(cancellationToken);
         var productId = ReadLong("Id товара", 1);
         var quantity = ReadDouble("Количество", 0);
-        var existing = await _storeProductRepository.GetStoreProductAsync(storeId, productId, cancellationToken);
-
-        if (existing is null)
-        {
-            await _storeProductRepository.AddAsync(
-                new StoreProduct
-                {
-                    StoreId = storeId,
-                    ProductId = productId,
-                    Quantity = quantity
-                },
-                cancellationToken);
-            Console.WriteLine("Позиция добавлена в остатки.");
-            return;
-        }
-
-        existing.Quantity = quantity;
-        await _storeProductRepository.UpdateAsync(existing, cancellationToken);
-        Console.WriteLine("Остаток обновлен.");
+        var item = await _inventoryService.UpsertInventoryItemAsync(storeId, productId, quantity, cancellationToken);
+        Console.WriteLine($"Остаток сохранен: productId={item.ProductId}, quantity={item.Quantity}");
     }
 
     private async Task DeleteStoreInventoryAsync(long storeId, CancellationToken cancellationToken)
     {
         await ShowStoreInventoryAsync(storeId, cancellationToken);
         var productId = ReadLong("Id товара", 1);
-        await _storeProductRepository.DeleteAsync(storeId, productId, cancellationToken);
+        await _inventoryService.DeleteInventoryItemAsync(storeId, productId, cancellationToken);
         Console.WriteLine("Позиция удалена из остатков.");
     }
 
     private async Task ShowCategoriesAsync(CancellationToken cancellationToken)
     {
-        var categories = await _categoryRepository.GetCategoriesAsync(cancellationToken);
+        var categories = await _categoryService.GetCategoriesAsync(cancellationToken);
         Console.WriteLine($"Категорий: {categories.Count}");
 
         foreach (var category in categories)
@@ -1548,7 +1461,7 @@ public sealed class TechnologicalConsoleApp
     private async Task CreateCategoryAsync(CancellationToken cancellationToken)
     {
         var name = ReadRequiredString("Название категории");
-        var category = await _categoryRepository.AddAsync(new Category { Name = name }, cancellationToken);
+        var category = await _categoryService.CreateCategoryAsync(name, cancellationToken);
         Console.WriteLine($"Категория создана: Id={category.Id}");
     }
 
@@ -1556,11 +1469,10 @@ public sealed class TechnologicalConsoleApp
     {
         await ShowCategoriesAsync(cancellationToken);
         var categoryId = ReadLong("Id категории", 1);
-        var category = await _categoryRepository.GetByIdAsync(categoryId, cancellationToken)
-            ?? throw new NotFoundException("Категория не найдена.");
-
-        category.Name = ReadRequiredString("Новое название категории");
-        await _categoryRepository.UpdateAsync(category, cancellationToken);
+        await _categoryService.UpdateCategoryAsync(
+            categoryId,
+            ReadRequiredString("Новое название категории"),
+            cancellationToken);
         Console.WriteLine("Категория обновлена.");
     }
 
@@ -1568,7 +1480,7 @@ public sealed class TechnologicalConsoleApp
     {
         await ShowCategoriesAsync(cancellationToken);
         var categoryId = ReadLong("Id категории", 1);
-        await _categoryRepository.DeleteAsync(categoryId, cancellationToken);
+        await _categoryService.DeleteCategoryAsync(categoryId, cancellationToken);
         Console.WriteLine("Категория удалена.");
     }
 
@@ -1621,23 +1533,18 @@ public sealed class TechnologicalConsoleApp
     private async Task ShowUserByLoginAsync(CancellationToken cancellationToken)
     {
         var login = ReadRequiredString("Логин пользователя");
-        var user = await _userRepository.GetByLoginAsync(login, cancellationToken)
-            ?? throw new NotFoundException("Пользователь не найден.");
+        var user = await _staffService.GetUserProfileByLoginAsync(login, cancellationToken);
 
-        var manager = await _managerRepository.GetByUserIdAsync(user.Id, cancellationToken);
-        var courier = await _courierRepository.GetByUserIdAsync(user.Id, cancellationToken);
-
-        Console.WriteLine($"Id={user.Id} | {user.FullName} | role={user.Role}");
+        Console.WriteLine($"Id={user.UserId} | {user.FullName} | role={user.Role}");
         Console.WriteLine($"Email={user.Email} | phone={user.Phone ?? "-"}");
-        Console.WriteLine($"Manager profile: {(manager is null ? "нет" : $"managerId={manager.Id}, storeId={manager.StoreId}")}");
-        Console.WriteLine($"Courier profile: {(courier is null ? "нет" : $"courierId={courier.Id}")}");
+        Console.WriteLine($"Manager profile: {(user.ManagerId is null ? "нет" : $"managerId={user.ManagerId}, storeId={user.ManagerStoreId}")}");
+        Console.WriteLine($"Courier profile: {(user.CourierId is null ? "нет" : $"courierId={user.CourierId}")}");
     }
 
     private async Task UpdateUserRoleAsync(CancellationToken cancellationToken)
     {
         var login = ReadRequiredString("Логин пользователя");
-        var user = await _userRepository.GetByLoginAsync(login, cancellationToken)
-            ?? throw new NotFoundException("Пользователь не найден.");
+        var user = await _staffService.GetUserProfileByLoginAsync(login, cancellationToken);
 
         var choice = ReadMenuChoice(
             "Новая роль пользователя",
@@ -1654,19 +1561,19 @@ public sealed class TechnologicalConsoleApp
         switch (choice)
         {
             case 1:
-                await ApplyCustomerRoleAsync(user, cancellationToken);
+                await ApplyCustomerRoleAsync(user.UserId, cancellationToken);
                 break;
             case 2:
-                await ApplyManagerRoleAsync(user, cancellationToken);
+                await ApplyManagerRoleAsync(user.UserId, cancellationToken);
                 break;
             case 3:
-                await ApplyCourierRoleAsync(user, cancellationToken);
+                await ApplyCourierRoleAsync(user.UserId, cancellationToken);
                 break;
             case 4:
-                await ApplyAdministratorRoleAsync(user, cancellationToken);
+                await ApplyAdministratorRoleAsync(user.UserId, cancellationToken);
                 break;
             case 5:
-                await ApplyGuestRoleAsync(user, cancellationToken);
+                await ApplyGuestRoleAsync(user.UserId, cancellationToken);
                 break;
         }
     }
@@ -1674,115 +1581,49 @@ public sealed class TechnologicalConsoleApp
     private async Task UpsertManagerProfileAsync(CancellationToken cancellationToken)
     {
         var login = ReadRequiredString("Логин пользователя менеджера");
-        var user = await _userRepository.GetByLoginAsync(login, cancellationToken)
-            ?? throw new NotFoundException("Пользователь не найден.");
+        var user = await _staffService.GetUserProfileByLoginAsync(login, cancellationToken);
 
-        await ApplyManagerRoleAsync(user, cancellationToken);
+        await ApplyManagerRoleAsync(user.UserId, cancellationToken);
     }
 
     private async Task UpsertCourierProfileAsync(CancellationToken cancellationToken)
     {
         var login = ReadRequiredString("Логин пользователя курьера");
-        var user = await _userRepository.GetByLoginAsync(login, cancellationToken)
-            ?? throw new NotFoundException("Пользователь не найден.");
+        var user = await _staffService.GetUserProfileByLoginAsync(login, cancellationToken);
 
-        await ApplyCourierRoleAsync(user, cancellationToken);
+        await ApplyCourierRoleAsync(user.UserId, cancellationToken);
     }
 
-    private async Task ApplyCustomerRoleAsync(User user, CancellationToken cancellationToken)
+    private async Task ApplyCustomerRoleAsync(long userId, CancellationToken cancellationToken)
     {
-        await RemoveStaffProfilesAsync(user.Id, cancellationToken);
-        var updated = await _userService.UpdateUserRoleAsync(user.Id, UserRole.User, cancellationToken);
-        Console.WriteLine($"Пользователь переведен в роль клиента. Системная роль: {updated.Role}");
+        await _staffService.SetCustomerRoleAsync(userId, cancellationToken);
+        Console.WriteLine("Пользователь переведен в роль клиента.");
     }
 
-    private async Task ApplyGuestRoleAsync(User user, CancellationToken cancellationToken)
+    private async Task ApplyGuestRoleAsync(long userId, CancellationToken cancellationToken)
     {
-        await RemoveStaffProfilesAsync(user.Id, cancellationToken);
-        var updated = await _userService.UpdateUserRoleAsync(user.Id, UserRole.Guest, cancellationToken);
-        Console.WriteLine($"Пользователь переведен в роль гостя. Системная роль: {updated.Role}");
+        await _staffService.SetGuestRoleAsync(userId, cancellationToken);
+        Console.WriteLine("Пользователь переведен в роль гостя.");
     }
 
-    private async Task ApplyAdministratorRoleAsync(User user, CancellationToken cancellationToken)
+    private async Task ApplyAdministratorRoleAsync(long userId, CancellationToken cancellationToken)
     {
-        await RemoveStaffProfilesAsync(user.Id, cancellationToken);
-        var updated = await _userService.UpdateUserRoleAsync(user.Id, UserRole.Administrator, cancellationToken);
-        Console.WriteLine($"Пользователь переведен в роль администратора. Системная роль: {updated.Role}");
+        await _staffService.SetAdministratorRoleAsync(userId, cancellationToken);
+        Console.WriteLine("Пользователь переведен в роль администратора.");
     }
 
-    private async Task ApplyManagerRoleAsync(User user, CancellationToken cancellationToken)
+    private async Task ApplyManagerRoleAsync(long userId, CancellationToken cancellationToken)
     {
         await ShowStoresAsync(cancellationToken);
         var storeId = ReadLong("Id магазина", 1);
-        var existing = await _managerRepository.GetByUserIdAsync(user.Id, cancellationToken);
-        var courier = await _courierRepository.GetByUserIdAsync(user.Id, cancellationToken);
-        if (courier is not null)
-        {
-            await _courierRepository.DeleteAsync(courier.Id, cancellationToken);
-        }
-
-        if (user.Role != UserRole.Manager)
-        {
-            await _userService.UpdateUserRoleAsync(user.Id, UserRole.Manager, cancellationToken);
-        }
-
-        if (existing is null)
-        {
-            var created = await _managerService.CreateManagerAsync(
-                new Manager
-                {
-                    UserId = user.Id,
-                    StoreId = storeId
-                },
-                cancellationToken);
-            Console.WriteLine($"Профиль менеджера создан: managerId={created.Id}");
-            return;
-        }
-
-        existing.StoreId = storeId;
-        await _managerService.UpdateManagerAsync(existing, cancellationToken);
-        Console.WriteLine("Профиль менеджера обновлен.");
+        var manager = await _staffService.SetManagerRoleAsync(userId, storeId, cancellationToken);
+        Console.WriteLine($"Профиль менеджера сохранен: managerId={manager.Id}, storeId={manager.StoreId}");
     }
 
-    private async Task ApplyCourierRoleAsync(User user, CancellationToken cancellationToken)
+    private async Task ApplyCourierRoleAsync(long userId, CancellationToken cancellationToken)
     {
-        var manager = await _managerRepository.GetByUserIdAsync(user.Id, cancellationToken);
-        if (manager is not null)
-        {
-            await _managerRepository.DeleteAsync(manager.Id, cancellationToken);
-        }
-
-        if (user.Role != UserRole.User)
-        {
-            await _userService.UpdateUserRoleAsync(user.Id, UserRole.User, cancellationToken);
-        }
-
-        var existing = await _courierRepository.GetByUserIdAsync(user.Id, cancellationToken);
-        if (existing is null)
-        {
-            var created = await _courierRepository.AddAsync(new Courier { UserId = user.Id }, cancellationToken);
-            Console.WriteLine($"Профиль курьера создан: courierId={created.Id}");
-            return;
-        }
-
-        existing.UserId = user.Id;
-        await _courierRepository.UpdateAsync(existing, cancellationToken);
-        Console.WriteLine("Профиль курьера подтвержден.");
-    }
-
-    private async Task RemoveStaffProfilesAsync(long userId, CancellationToken cancellationToken)
-    {
-        var manager = await _managerRepository.GetByUserIdAsync(userId, cancellationToken);
-        if (manager is not null)
-        {
-            await _managerRepository.DeleteAsync(manager.Id, cancellationToken);
-        }
-
-        var courier = await _courierRepository.GetByUserIdAsync(userId, cancellationToken);
-        if (courier is not null)
-        {
-            await _courierRepository.DeleteAsync(courier.Id, cancellationToken);
-        }
+        var courier = await _staffService.SetCourierRoleAsync(userId, cancellationToken);
+        Console.WriteLine($"Профиль курьера сохранен: courierId={courier.Id}");
     }
 
     private async Task ShowManagersByStoreAsync(CancellationToken cancellationToken)
@@ -1800,7 +1641,7 @@ public sealed class TechnologicalConsoleApp
 
     private async Task ShowCouriersAsync(CancellationToken cancellationToken)
     {
-        var couriers = await _courierRepository.GetCouriersAsync(cancellationToken);
+        var couriers = await _staffService.GetCouriersAsync(cancellationToken);
         Console.WriteLine($"Курьеров: {couriers.Count}");
 
         foreach (var courier in couriers)
@@ -1811,15 +1652,10 @@ public sealed class TechnologicalConsoleApp
 
     private async Task ShowCourierAvailableOrdersAsync(CancellationToken cancellationToken)
     {
-        var orders = await GetOrdersAcrossAllStoresAsync(cancellationToken);
-        var availableOrders = orders
-            .Where(x => x.DeliveryType == DeliveryType.Courier)
-            .Where(x => x.Status is OrderStatus.Confirmed or OrderStatus.Preparing)
-            .OrderByDescending(x => x.CreatedAtUtc)
-            .ToArray();
+        var availableOrders = await _courierService.GetAvailableDeliveryOrdersAsync(cancellationToken);
 
-        Console.WriteLine($"Доступных заказов для доставки: {availableOrders.Length}");
-        await PrintDeliveryOrdersAsync(availableOrders, cancellationToken);
+        Console.WriteLine($"Доступных заказов для доставки: {availableOrders.Count}");
+        PrintDeliveryOrders(availableOrders);
     }
 
     private async Task AssignOrderToCourierAsync(long courierId, CancellationToken cancellationToken)
@@ -1832,44 +1668,26 @@ public sealed class TechnologicalConsoleApp
 
     private async Task ShowCourierActiveOrdersAsync(long courierId, CancellationToken cancellationToken)
     {
-        var orders = await GetOrdersAcrossAllStoresAsync(cancellationToken);
-        var activeOrders = orders
-            .Where(x => x.DeliveryType == DeliveryType.Courier)
-            .Where(x => x.CourierId == courierId && x.Status == OrderStatus.OutForDelivery)
-            .OrderByDescending(x => x.CreatedAtUtc)
-            .ToArray();
+        var activeOrders = await _courierService.GetActiveDeliveryOrdersAsync(courierId, cancellationToken);
 
-        Console.WriteLine($"Активных доставок: {activeOrders.Length}");
-        await PrintDeliveryOrdersAsync(activeOrders, cancellationToken);
+        Console.WriteLine($"Активных доставок: {activeOrders.Count}");
+        PrintDeliveryOrders(activeOrders);
     }
 
     private async Task CompleteCourierOrderAsync(long courierId, CancellationToken cancellationToken)
     {
         await ShowCourierActiveOrdersAsync(courierId, cancellationToken);
         var orderId = ReadLong("Id заказа", 1);
-        var order = await _orderRepository.GetByIdAsync(orderId, cancellationToken)
-            ?? throw new NotFoundException("Заказ не найден.");
-
-        if (order.CourierId != courierId)
-        {
-            throw new ValidationException("Курьер не назначен на этот заказ.");
-        }
-
-        await _courierService.UpdateDeliveryStatusAsync(orderId, OrderStatus.Delivered, cancellationToken);
+        await _courierService.CompleteOwnDeliveryAsync(courierId, orderId, cancellationToken);
         Console.WriteLine("Доставка завершена.");
     }
 
     private async Task ShowManagerDeliveryOrdersAsync(long storeId, CancellationToken cancellationToken)
     {
-        var orders = await GetOrdersByStoreWithItemsAsync(storeId, cancellationToken);
-        var deliveryOrders = orders
-            .Where(x => x.DeliveryType == DeliveryType.Courier)
-            .Where(x => x.Status is OrderStatus.Confirmed or OrderStatus.Preparing or OrderStatus.OutForDelivery)
-            .OrderByDescending(x => x.CreatedAtUtc)
-            .ToArray();
+        var deliveryOrders = await _managerService.GetStoreDeliveryOrdersAsync(storeId, cancellationToken);
 
-        Console.WriteLine($"Заказов магазина на доставку: {deliveryOrders.Length}");
-        await PrintDeliveryOrdersAsync(deliveryOrders, cancellationToken);
+        Console.WriteLine($"Заказов магазина на доставку: {deliveryOrders.Count}");
+        PrintDeliveryOrders(deliveryOrders);
     }
 
     private async Task AssignCourierToStoreOrderAsync(long storeId, CancellationToken cancellationToken)
@@ -1879,19 +1697,7 @@ public sealed class TechnologicalConsoleApp
 
         var orderId = ReadLong("Id заказа", 1);
         var courierId = ReadLong("Id курьера", 1);
-        var order = await LoadStoreOrderAsync(storeId, orderId, cancellationToken);
-
-        if (order.DeliveryType != DeliveryType.Courier)
-        {
-            throw new ValidationException("Курьера можно назначить только на заказ с доставкой.");
-        }
-
-        if (order.Status is not OrderStatus.Confirmed and not OrderStatus.Preparing)
-        {
-            throw new ValidationException("Курьера можно назначить только на подтвержденный или собираемый заказ.");
-        }
-
-        var updated = await _courierService.AssignCourierToOrderAsync(courierId, orderId, cancellationToken);
+        var updated = await _managerService.AssignCourierToStoreOrderAsync(storeId, courierId, orderId, cancellationToken);
         Console.WriteLine($"Курьер назначен. Статус заказа: {updated.Status}");
     }
 
@@ -1900,105 +1706,19 @@ public sealed class TechnologicalConsoleApp
         await ShowManagerDeliveryOrdersAsync(storeId, cancellationToken);
 
         var orderId = ReadLong("Id заказа", 1);
-        var order = await LoadStoreOrderAsync(storeId, orderId, cancellationToken);
-        if (order.Status != OrderStatus.OutForDelivery)
-        {
-            throw new ValidationException("Завершить можно только заказ в статусе OutForDelivery.");
-        }
-
-        await _courierService.UpdateDeliveryStatusAsync(orderId, OrderStatus.Delivered, cancellationToken);
+        await _managerService.CompleteStoreDeliveryAsync(storeId, orderId, cancellationToken);
         Console.WriteLine("Доставка завершена менеджером.");
     }
 
-    private async Task<Order> LoadStoreOrderAsync(
-        long storeId,
-        long orderId,
-        CancellationToken cancellationToken)
+    private static void PrintDeliveryOrders(IReadOnlyCollection<DeliveryOrderDto> orders)
     {
-        var order = await _orderRepository.GetByIdAsync(orderId, cancellationToken)
-            ?? throw new NotFoundException("Заказ не найден.");
-
-        if (order.StoreId != storeId)
-        {
-            throw new ValidationException("Заказ не относится к магазину менеджера.");
-        }
-
-        order.Items = (await _orderItemRepository.GetByOrderIdAsync(order.Id, cancellationToken)).ToList();
-        return order;
-    }
-
-    private async Task<IReadOnlyCollection<Order>> GetOrdersByStoreWithItemsAsync(
-        long storeId,
-        CancellationToken cancellationToken)
-    {
-        var orders = await _orderRepository.GetByStoreIdAsync(storeId, cancellationToken);
         foreach (var order in orders)
         {
-            order.Items = (await _orderItemRepository.GetByOrderIdAsync(order.Id, cancellationToken)).ToList();
-        }
-
-        return orders;
-    }
-
-    private async Task<IReadOnlyCollection<Order>> GetOrdersAcrossAllStoresAsync(CancellationToken cancellationToken)
-    {
-        var stores = await _storeRepository.GetAllAsync(cancellationToken);
-        var orders = new List<Order>();
-
-        foreach (var store in stores)
-        {
-            var storeOrders = await _orderRepository.GetByStoreIdAsync(store.Id, cancellationToken);
-            foreach (var order in storeOrders)
-            {
-                order.Items = (await _orderItemRepository.GetByOrderIdAsync(order.Id, cancellationToken)).ToList();
-            }
-
-            orders.AddRange(storeOrders);
-        }
-
-        return orders;
-    }
-
-    private async Task PrintDeliveryOrdersAsync(
-        IReadOnlyCollection<Order> orders,
-        CancellationToken cancellationToken)
-    {
-        var storesById = (await _storeRepository.GetAllAsync(cancellationToken))
-            .ToDictionary(x => x.Id);
-        var addressesById = await LoadAddressesByIdAsync(orders.Select(x => x.AddressId), cancellationToken);
-
-        foreach (var order in orders)
-        {
-            var storeAddress = storesById.TryGetValue(order.StoreId, out var store)
-                ? store.Address
-                : "<магазин не найден>";
-            var customerAddress = addressesById.TryGetValue(order.AddressId, out var address)
-                ? address.DisplayText
-                : "<адрес не найден>";
-
             Console.WriteLine(
-                $"[{order.Id}] status={order.Status} courier={order.CourierId?.ToString() ?? "-"} total={order.TotalCost:F2}");
-            Console.WriteLine($"    Магазин: {storeAddress}");
-            Console.WriteLine($"    Клиент: {customerAddress}");
+                $"[{order.OrderId}] status={order.Status} courier={order.CourierId?.ToString() ?? "-"} total={order.TotalCost:F2}");
+            Console.WriteLine($"    Магазин: {order.StoreAddress}");
+            Console.WriteLine($"    Клиент: {order.CustomerAddress}");
         }
-    }
-
-    private async Task<Dictionary<long, Address>> LoadAddressesByIdAsync(
-        IEnumerable<long> addressIds,
-        CancellationToken cancellationToken)
-    {
-        var result = new Dictionary<long, Address>();
-
-        foreach (var addressId in addressIds.Distinct())
-        {
-            var address = await _addressRepository.GetByIdAsync(addressId, cancellationToken);
-            if (address is not null)
-            {
-                result[addressId] = address;
-            }
-        }
-
-        return result;
     }
 
     private static void PrintOrder(OrderDto order)

@@ -10,6 +10,10 @@ public interface IProductService
 
     Task<IReadOnlyCollection<Product>> GetProductsByCategoryAsync(long categoryId, CancellationToken cancellationToken = default);
 
+    Task<IReadOnlyCollection<Product>> GetProductsByIdsAsync(
+        IReadOnlyCollection<long> productIds,
+        CancellationToken cancellationToken = default);
+
     Task<IReadOnlyCollection<Product>> SearchProductsAsync(string query, int limit, CancellationToken cancellationToken = default);
 
     Task<Product> CreateProductAsync(Product product, CancellationToken cancellationToken = default);

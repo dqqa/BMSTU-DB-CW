@@ -21,7 +21,6 @@ ContainerDb(cache, "Кеш", "Redis", "Товары, отзывы, корзин�
 Rel(actor, tech_ui, "Использует для системного тестирования", "Console I/O")
 Rel(actor, ui, "Использует", "HTTP")
 Rel(tech_ui, domain, "Вызывает сервисы")
-Rel(tech_ui, dataaccess, "Читает и изменяет данные там, где нет отдельного сервиса")
 Rel(ui, controllers, "Зависит от")
 Rel(controllers, domain, "Зависит от")
 Rel(domain, dataaccess, "Использует интерфейсы репозиториев")

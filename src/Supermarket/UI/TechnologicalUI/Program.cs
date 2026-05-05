@@ -13,7 +13,6 @@ public static class Program
         builder.Logging.AddFilter("Microsoft.EntityFrameworkCore.Database.Command", LogLevel.Warning);
 
         builder.Services.AddSupermarketApplication(builder.Configuration);
-        builder.Services.AddScoped<DemoDataSeeder>();
         builder.Services.AddScoped<TechnologicalConsoleApp>();
 
         using var host = builder.Build();

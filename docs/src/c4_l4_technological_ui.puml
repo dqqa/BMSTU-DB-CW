@@ -11,8 +11,11 @@ class Program {
 
 class TechnologicalConsoleApp {
     -_databaseInitializer : SupermarketDatabaseInitializer
-    -_dataSeeder : DemoDataSeeder
     -_authService : IAuthService
+    -_addressService : IAddressService
+    -_categoryService : ICategoryService
+    -_inventoryService : IInventoryService
+    -_staffService : IStaffService
     -_userService : IUserService
     -_productService : IProductService
     -_storeService : IStoreService
@@ -23,36 +26,6 @@ class TechnologicalConsoleApp {
     -_managerService : IManagerService
 
     +RunAsync() : Task<int>
-}
-
-class DemoDataSeeder {
-    -_authService : IAuthService
-    -_userService : IUserService
-    -_managerService : IManagerService
-    -_addressRepository : IAddressRepository
-    -_categoryRepository : ICategoryRepository
-    -_courierRepository : ICourierRepository
-    -_managerRepository : IManagerRepository
-    -_productRepository : IProductRepository
-    -_storeProductRepository : IStoreProductRepository
-    -_storeRepository : IStoreRepository
-    -_userRepository : IUserRepository
-
-    +SeedAsync() : Task<DemoSeedSnapshot>
-}
-
-class DemoSeedSnapshot {
-    +AdminUserId : long
-    +CustomerUserId : long
-    +CustomerAddressId : long
-    +ManagerUserId : long
-    +ManagerId : long
-    +CourierUserId : long
-    +CourierId : long
-    +StoreId : long
-    +CategoryId : long
-    +MilkProductId : long
-    +JuiceProductId : long
 }
 
 class AuthenticatedSession {
@@ -75,6 +48,10 @@ class SupermarketDatabaseInitializer {
 }
 
 interface IAuthService
+interface IAddressService
+interface ICategoryService
+interface IInventoryService
+interface IStaffService
 interface IUserService
 interface IProductService
 interface IStoreService
@@ -84,25 +61,16 @@ interface IReviewService
 interface ICourierService
 interface IManagerService
 
-interface IUserRepository
-interface IAddressRepository
-interface ICategoryRepository
-interface IStoreRepository
-interface IProductRepository
-interface IStoreProductRepository
-interface IReviewRepository
-interface IOrderRepository
-interface IOrderItemRepository
-interface ICourierRepository
-interface IManagerRepository
-
 Program --> TechnologicalConsoleApp
 TechnologicalConsoleApp --> SupermarketDatabaseInitializer
-TechnologicalConsoleApp --> DemoDataSeeder
 TechnologicalConsoleApp --> AuthenticatedSession
 AuthenticatedSession --> ApplicationActorRole
 
 TechnologicalConsoleApp --> IAuthService
+TechnologicalConsoleApp --> IAddressService
+TechnologicalConsoleApp --> ICategoryService
+TechnologicalConsoleApp --> IInventoryService
+TechnologicalConsoleApp --> IStaffService
 TechnologicalConsoleApp --> IUserService
 TechnologicalConsoleApp --> IProductService
 TechnologicalConsoleApp --> IStoreService
@@ -111,30 +79,5 @@ TechnologicalConsoleApp --> IOrderService
 TechnologicalConsoleApp --> IReviewService
 TechnologicalConsoleApp --> ICourierService
 TechnologicalConsoleApp --> IManagerService
-
-TechnologicalConsoleApp --> IUserRepository
-TechnologicalConsoleApp --> IAddressRepository
-TechnologicalConsoleApp --> ICategoryRepository
-TechnologicalConsoleApp --> IStoreRepository
-TechnologicalConsoleApp --> IProductRepository
-TechnologicalConsoleApp --> IStoreProductRepository
-TechnologicalConsoleApp --> IReviewRepository
-TechnologicalConsoleApp --> IOrderRepository
-TechnologicalConsoleApp --> IOrderItemRepository
-TechnologicalConsoleApp --> ICourierRepository
-TechnologicalConsoleApp --> IManagerRepository
-
-DemoDataSeeder --> IAuthService
-DemoDataSeeder --> IUserService
-DemoDataSeeder --> IManagerService
-DemoDataSeeder --> IUserRepository
-DemoDataSeeder --> IAddressRepository
-DemoDataSeeder --> ICategoryRepository
-DemoDataSeeder --> IStoreRepository
-DemoDataSeeder --> IProductRepository
-DemoDataSeeder --> IStoreProductRepository
-DemoDataSeeder --> ICourierRepository
-DemoDataSeeder --> IManagerRepository
-DemoDataSeeder --> DemoSeedSnapshot
 
 @enduml

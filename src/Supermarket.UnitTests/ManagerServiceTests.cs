@@ -63,7 +63,11 @@ public sealed class ManagerServiceTests
         IEnumerable<Store> stores,
         IEnumerable<Manager> managers) =>
         new(
+            new InMemoryAddressRepository([]),
+            new InMemoryCourierRepository([]),
             new InMemoryManagerRepository(managers),
+            new InMemoryOrderItemRepository([]),
+            new InMemoryOrderRepository([]),
             new InMemoryStoreRepository(stores),
             CreateUsers(users));
 
