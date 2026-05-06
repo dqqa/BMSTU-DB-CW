@@ -4,9 +4,9 @@ public sealed class OrderListItemViewModel
 {
     public long OrderId { get; init; }
 
-    public long StoreId { get; init; }
+    public string StoreAddress { get; init; } = string.Empty;
 
-    public long AddressId { get; init; }
+    public string AddressText { get; init; } = string.Empty;
 
     public string DeliveryType { get; init; } = string.Empty;
 

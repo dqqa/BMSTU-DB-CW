@@ -4,7 +4,7 @@ namespace Supermarket.WebUI.Models.Management;
 
 public sealed class ManagerDeliveryPageViewModel
 {
-    public long StoreId { get; init; }
+    public string StoreAddress { get; init; } = string.Empty;
 
     public IReadOnlyCollection<DeliveryOrderViewModel> Orders { get; init; } = Array.Empty<DeliveryOrderViewModel>();
 

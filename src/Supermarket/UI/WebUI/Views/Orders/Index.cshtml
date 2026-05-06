@@ -7,7 +7,7 @@
 <section class="catalog-header">
     <div>
         <h1>Мои заказы</h1>
-        <p class="muted">История оформленных заказов и доступное подтверждение pending-заказов.</p>
+        <p class="muted">История оформленных заказов и доступное подтверждение новых заказов.</p>
     </div>
     <a asp-action="Create" class="button button--primary">Новый заказ</a>
 </section>
@@ -24,15 +24,15 @@ else
             <article class="details-card">
                 <div class="review-card__meta">
                     <span>Заказ #@order.OrderId</span>
-                    <span>Статус: @order.Status</span>
-                    <span>Способ: @order.DeliveryType</span>
+                    <span>Статус: @DisplayFormats.FormatOrderStatus(order.Status)</span>
+                    <span>Способ: @DisplayFormats.FormatDeliveryType(order.DeliveryType)</span>
                     <span>Создан: @order.CreatedAtUtc.ToLocalTime().ToString("g")</span>
                     <span>Оплатить до: @order.PayBeforeUtc.ToLocalTime().ToString("g")</span>
                 </div>
 
                 <div class="details-summary">
-                    <div><strong>Магазин:</strong> #@order.StoreId</div>
-                    <div><strong>Адрес:</strong> #@order.AddressId</div>
+                    <div><strong>Магазин:</strong> @order.StoreAddress</div>
+                    <div><strong>Адрес:</strong> @order.AddressText</div>
                     <div><strong>Сумма:</strong> @DisplayFormats.FormatMoney(order.TotalCost)</div>
                 </div>
 

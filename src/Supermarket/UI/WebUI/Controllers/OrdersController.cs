@@ -14,19 +14,22 @@ public sealed class OrdersController : AuthorizedControllerBase
     private readonly ILogger<OrdersController> _logger;
     private readonly IOrderService _orderService;
     private readonly IProductService _productService;
+    private readonly IStoreService _storeService;
 
     public OrdersController(
         IAddressService addressService,
         ICartService cartService,
         ILogger<OrdersController> logger,
         IOrderService orderService,
-        IProductService productService)
+        IProductService productService,
+        IStoreService storeService)
     {
         _addressService = addressService;
         _cartService = cartService;
         _logger = logger;
         _orderService = orderService;
         _productService = productService;
+        _storeService = storeService;
     }
 
     [HttpGet]
@@ -34,13 +37,19 @@ public sealed class OrdersController : AuthorizedControllerBase
     {
         var orders = await _orderService.GetOrdersByUserAsync(GetRequiredUserId(), cancellationToken);
         var productIds = orders.SelectMany(x => x.Items).Select(x => x.ProductId).Distinct().ToArray();
+        var storeIds = orders.Select(x => x.StoreId).Distinct().ToArray();
+        var addressIds = orders.Select(x => x.AddressId).Distinct().ToArray();
         var products = productIds.Length == 0
             ? Array.Empty<Supermarket.Domain.Entities.Product>()
             : await _productService.GetProductsByIdsAsync(productIds, cancellationToken);
+        var stores = await Task.WhenAll(storeIds.Select(id => _storeService.GetStoreByIdAsync(id, cancellationToken)));
+        var addresses = await Task.WhenAll(addressIds.Select(id => _addressService.GetAddressByIdAsync(id, cancellationToken)));
         var productsById = products.ToDictionary(x => x.Id);
+        var storesById = stores.ToDictionary(x => x.Id);
+        var addressesById = addresses.ToDictionary(x => x.Id);
         var model = new OrdersIndexViewModel
         {
-            Orders = orders.Select(x => Map(x, productsById)).ToArray()
+            Orders = orders.Select(x => Map(x, productsById, storesById, addressesById)).ToArray()
         };
 
         return View(model);
@@ -159,17 +168,19 @@ public sealed class OrdersController : AuthorizedControllerBase
 
     private static OrderListItemViewModel Map(
         OrderDto order,
-        IReadOnlyDictionary<long, Supermarket.Domain.Entities.Product> productsById) =>
+        IReadOnlyDictionary<long, Supermarket.Domain.Entities.Product> productsById,
+        IReadOnlyDictionary<long, Supermarket.Domain.Entities.Store> storesById,
+        IReadOnlyDictionary<long, Supermarket.Domain.Entities.Address> addressesById) =>
         new()
         {
             OrderId = order.OrderId,
-            StoreId = order.StoreId,
-            AddressId = order.AddressId,
+            StoreAddress = storesById.TryGetValue(order.StoreId, out var store) ? store.Address : $"Магазин #{order.StoreId}",
+            AddressText = addressesById.TryGetValue(order.AddressId, out var address) ? address.DisplayText : $"Адрес #{order.AddressId}",
             Status = order.Status.ToString(),
             DeliveryType = order.DeliveryType.ToString(),
             CreatedAtUtc = order.CreatedAtUtc,
             PayBeforeUtc = order.PayBeforeUtc,
-            TotalCost = order.TotalCost,
+            TotalCost = order.Items.Sum(x => x.TotalPrice),
             Items = order.Items
                 .Select(x => new OrderItemViewModel
                 {

@@ -42,7 +42,7 @@ else
                 <option value="">Выберите магазин</option>
                 @foreach (var store in Model.Stores)
                 {
-                    <option value="@store.StoreId">#@store.StoreId - @store.Address (≈ @DisplayFormats.FormatMoney(store.EstimatedTotalCost))</option>
+                    <option value="@store.StoreId">@store.Address (≈ @DisplayFormats.FormatMoney(store.EstimatedTotalCost))</option>
                 }
             </select>
 

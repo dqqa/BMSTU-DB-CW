@@ -22,9 +22,8 @@ else
         {
             <article class="details-card">
                 <div class="review-card__meta">
-                    <span>Адрес #@address.Id</span>
+                    <span>@address.DisplayText</span>
                 </div>
-                <p>@address.DisplayText</p>
                 <div class="form-actions">
                     <a asp-action="Edit" asp-route-id="@address.Id" class="button button--ghost">Изменить</a>
                     <form asp-action="Delete" method="post" class="inline-form">

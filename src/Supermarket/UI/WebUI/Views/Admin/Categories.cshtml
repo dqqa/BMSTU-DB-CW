@@ -30,9 +30,8 @@
     {
         <article class="details-card">
             <div class="review-card__meta">
-                <span>Категория #@item.Id</span>
+                <span>@item.Name</span>
             </div>
-            <p>@item.Name</p>
             <div class="form-actions">
                 <form asp-action="SaveCategory" method="post" class="inline-form inline-form--wide">
                     @Html.AntiForgeryToken()

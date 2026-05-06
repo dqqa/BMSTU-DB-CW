@@ -10,15 +10,18 @@ public sealed class CourierController : ActorAwareControllerBase
 {
     private readonly ICourierService _courierService;
     private readonly ILogger<CourierController> _logger;
+    private readonly IUserService _userService;
 
     public CourierController(
         ICourierService courierService,
         ILogger<CourierController> logger,
-        IStaffService staffService)
+        IStaffService staffService,
+        IUserService userService)
         : base(staffService)
     {
         _courierService = courierService;
         _logger = logger;
+        _userService = userService;
     }
 
     [HttpGet]
@@ -30,12 +33,13 @@ public sealed class CourierController : ActorAwareControllerBase
         }
 
         var courier = await GetRequiredCourierProfileAsync(cancellationToken);
+        var user = await _userService.GetUserByIdAsync(courier.UserId, cancellationToken);
         var available = await _courierService.GetAvailableDeliveryOrdersAsync(cancellationToken);
         var active = await _courierService.GetActiveDeliveryOrdersAsync(courier.Id, cancellationToken);
 
         return View(new CourierDashboardViewModel
         {
-            CourierId = courier.Id,
+            CourierDisplayName = $"{user.FullName} ({user.Login})",
             AvailableOrders = available.Select(Map).ToArray(),
             ActiveOrders = active.Select(Map).ToArray()
         });

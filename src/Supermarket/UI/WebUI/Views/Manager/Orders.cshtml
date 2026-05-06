@@ -7,7 +7,7 @@
 <section class="catalog-header">
     <div>
         <h1>Заказы магазина</h1>
-        <p class="muted">Магазин #@Model.StoreId.</p>
+        <p class="muted">@Model.StoreAddress</p>
     </div>
     <a asp-action="Index" class="button button--ghost">Назад</a>
 </section>
@@ -24,14 +24,14 @@ else
             <article class="details-card">
                 <div class="review-card__meta">
                     <span>Заказ #@order.OrderId</span>
-                    <span>Пользователь #@order.UserId</span>
-                    <span>@order.Status</span>
-                    <span>@order.DeliveryType</span>
+                    <span>@order.UserDisplayName</span>
+                    <span>@DisplayFormats.FormatOrderStatus(order.Status)</span>
+                    <span>@DisplayFormats.FormatDeliveryType(order.DeliveryType)</span>
                     <span>@order.CreatedAtUtc.ToLocalTime().ToString("g")</span>
                 </div>
 
                 <div class="details-summary">
-                    <div><strong>Адрес доставки:</strong> #@order.AddressId</div>
+                    <div><strong>Адрес доставки:</strong> @order.AddressText</div>
                     <div><strong>Оплатить до:</strong> @order.PayBeforeUtc.ToLocalTime().ToString("g")</div>
                     <div><strong>Сумма:</strong> @DisplayFormats.FormatMoney(order.TotalCost)</div>
                 </div>

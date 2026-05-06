@@ -1,3 +1,5 @@
+using Supermarket.Domain.Enums;
+
 namespace Supermarket.WebUI.Formatting;
 
 public static class DisplayFormats
@@ -39,4 +41,36 @@ public static class DisplayFormats
         AllowsFractionalQuantity(units)
             ? quantity.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)
             : quantity.ToString("F0", System.Globalization.CultureInfo.InvariantCulture);
+
+    public static string FormatOrderStatus(string? status) =>
+        status switch
+        {
+            nameof(OrderStatus.Pending) => "Ожидает подтверждения",
+            nameof(OrderStatus.Confirmed) => "Подтвержден",
+            nameof(OrderStatus.Preparing) => "Сборка",
+            nameof(OrderStatus.OutForDelivery) => "В доставке",
+            nameof(OrderStatus.Delivered) => "Доставлен",
+            nameof(OrderStatus.Cancelled) => "Отменен",
+            _ => status ?? string.Empty
+        };
+
+    public static string FormatDeliveryType(string? deliveryType) =>
+        deliveryType switch
+        {
+            nameof(DeliveryType.Courier) => "Курьер",
+            nameof(DeliveryType.Pickup) => "Самовывоз",
+            _ => deliveryType ?? string.Empty
+        };
+
+    public static string FormatRole(string? role) =>
+        role switch
+        {
+            nameof(UserRole.Guest) => "Гость",
+            nameof(UserRole.User) => "Покупатель",
+            nameof(UserRole.Manager) => "Менеджер",
+            nameof(UserRole.Administrator) => "Администратор",
+            "Customer" => "Покупатель",
+            "Courier" => "Курьер",
+            _ => role ?? string.Empty
+        };
 }

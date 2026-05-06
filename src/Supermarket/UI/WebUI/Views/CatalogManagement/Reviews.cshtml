@@ -8,18 +8,48 @@
         <h1>Модерация отзывов</h1>
         <p class="muted">Поиск отзывов по товару и удаление модератором.</p>
     </div>
-    <a asp-controller="Catalog" asp-action="Index" class="button button--ghost">Каталог</a>
+    <a asp-action="Products" class="button button--ghost">К товарам</a>
 </section>
 
 <section class="auth-card auth-card--wide">
     <form method="get" class="form-grid">
-        <label for="productId">Id товара</label>
-        <input id="productId" name="productId" value="@Model.ProductId" class="input" type="number" min="1" step="1" />
+        <label for="query">Название товара</label>
+        <input id="query" name="query" value="@Model.SearchQuery" class="input" placeholder="Например, молоко" />
         <div class="form-actions">
-            <button type="submit" class="button button--primary">Показать отзывы</button>
+            <button type="submit" class="button button--primary">Показать товары</button>
+            <a asp-action="Reviews" class="button button--ghost">Сбросить</a>
         </div>
     </form>
 </section>
+
+@if (Model.FoundProducts.Count > 0)
+{
+    <section class="catalog-header">
+        <div>
+            <h2>Найденные товары</h2>
+            <p class="muted">Выберите товар, для которого нужно открыть отзывы.</p>
+        </div>
+    </section>
+
+    <div class="review-list">
+        @foreach (var product in Model.FoundProducts)
+        {
+            <article class="details-card">
+                <div class="review-card__meta">
+                    <span>@product.Name</span>
+                    <span>@product.CategoryName</span>
+                </div>
+                <div class="details-summary">
+                    <div><strong>Цена:</strong> @DisplayFormats.FormatMoney(product.Price)</div>
+                    <div><strong>Единицы:</strong> @DisplayFormats.NormalizeUnit(product.Units)</div>
+                </div>
+                <div class="form-actions">
+                    <a asp-action="Reviews" asp-route-query="@Model.SearchQuery" asp-route-productId="@product.Id" class="button button--primary">Открыть отзывы</a>
+                </div>
+            </article>
+        }
+    </div>
+}
 
 @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
 {
@@ -29,8 +59,7 @@ else if (Model.ProductId.HasValue)
 {
     <section class="catalog-header">
         <div>
-            <h2>@(Model.ProductName ?? $"Товар #{Model.ProductId}")</h2>
-            <p class="muted">Id товара: @Model.ProductId</p>
+            <h2>@Model.ProductName</h2>
         </div>
     </section>
 
@@ -46,7 +75,7 @@ else if (Model.ProductId.HasValue)
                 <article class="details-card">
                     <div class="review-card__meta">
                         <span>Отзыв #@review.ReviewId</span>
-                        <span>Пользователь #@review.UserId</span>
+                        <span>@review.AuthorDisplayName</span>
                         <span>Оценка @review.Rating/5</span>
                         <span>@review.CreatedAtUtc.ToLocalTime().ToString("g")</span>
                     </div>

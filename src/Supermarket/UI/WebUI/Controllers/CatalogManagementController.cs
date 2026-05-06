@@ -14,30 +14,33 @@ public sealed class CatalogManagementController : ActorAwareControllerBase
     private readonly ILogger<CatalogManagementController> _logger;
     private readonly IProductService _productService;
     private readonly IReviewService _reviewService;
+    private readonly IUserService _userService;
 
     public CatalogManagementController(
         ICategoryService categoryService,
         ILogger<CatalogManagementController> logger,
         IProductService productService,
         IReviewService reviewService,
-        IStaffService staffService)
+        IStaffService staffService,
+        IUserService userService)
         : base(staffService)
     {
         _categoryService = categoryService;
         _logger = logger;
         _productService = productService;
         _reviewService = reviewService;
+        _userService = userService;
     }
 
     [HttpGet]
-    public async Task<IActionResult> Products(CancellationToken cancellationToken)
+    public async Task<IActionResult> Products(string? query, long? editId, CancellationToken cancellationToken)
     {
         if (!CanManageCatalog())
         {
             return Forbid();
         }
 
-        return View(await BuildProductsPageAsync(new ProductEditViewModel(), cancellationToken));
+        return View(await BuildProductsPageAsync(new ProductEditViewModel(), query, editId, cancellationToken));
     }
 
     [HttpPost]
@@ -53,7 +56,7 @@ public sealed class CatalogManagementController : ActorAwareControllerBase
 
         if (!ModelState.IsValid)
         {
-            return View("Products", await BuildProductsPageAsync(model, cancellationToken));
+            return View("Products", await BuildProductsPageAsync(model, null, model.Id > 0 ? model.Id : null, cancellationToken));
         }
 
         try
@@ -83,7 +86,7 @@ public sealed class CatalogManagementController : ActorAwareControllerBase
         {
             _logger.LogWarning(exception, "Product save failed. ProductId={ProductId}", model.Id);
             ModelState.AddModelError(string.Empty, exception.Message);
-            return View("Products", await BuildProductsPageAsync(model, cancellationToken));
+            return View("Products", await BuildProductsPageAsync(model, null, model.Id > 0 ? model.Id : null, cancellationToken));
         }
 
         return RedirectToAction(nameof(Products));
@@ -113,14 +116,19 @@ public sealed class CatalogManagementController : ActorAwareControllerBase
     }
 
     [HttpGet]
-    public async Task<IActionResult> Reviews(long? productId, CancellationToken cancellationToken)
+    public async Task<IActionResult> Reviews(string? query, long? productId, CancellationToken cancellationToken)
     {
         if (!CanManageCatalog())
         {
             return Forbid();
         }
 
-        return View(await BuildReviewsPageAsync(productId, cancellationToken));
+        if (productId.HasValue && productId.Value <= 0)
+        {
+            productId = null;
+        }
+
+        return View(await BuildReviewsPageAsync(query, productId, cancellationToken));
     }
 
     [HttpPost]
@@ -151,14 +159,43 @@ public sealed class CatalogManagementController : ActorAwareControllerBase
 
     private async Task<ProductManagementPageViewModel> BuildProductsPageAsync(
         ProductEditViewModel editForm,
+        string? query,
+        long? editId,
         CancellationToken cancellationToken)
     {
         var categories = await _categoryService.GetCategoriesAsync(cancellationToken);
-        var products = await _productService.GetProductsAsync(1, 200, cancellationToken);
         var categoriesById = categories.ToDictionary(x => x.Id);
+        var normalizedQuery = string.IsNullOrWhiteSpace(query) ? null : query.Trim();
+
+        IReadOnlyCollection<Product> searchResults;
+        if (string.IsNullOrWhiteSpace(normalizedQuery))
+        {
+            searchResults = await _productService.GetProductsAsync(1, 30, cancellationToken);
+        }
+        else
+        {
+            searchResults = await _productService.SearchProductsAsync(normalizedQuery, 50, cancellationToken);
+        }
+
+        if (editId.HasValue && editId.Value > 0)
+        {
+            var product = await _productService.GetProductByIdAsync(editId.Value, cancellationToken);
+            editForm = new ProductEditViewModel
+            {
+                Id = product.Id,
+                CategoryId = product.CategoryId,
+                Name = product.Name,
+                Price = product.Price,
+                Units = product.Units,
+                Discount = product.Discount
+            };
+        }
 
         return new ProductManagementPageViewModel
         {
+            SearchQuery = normalizedQuery,
+            IsEditing = editForm.Id > 0,
+            EditingProductName = editForm.Id > 0 ? editForm.Name : null,
             Categories = categories
                 .OrderBy(x => x.Name)
                 .Select(x => new ProductCategoryOptionViewModel
@@ -167,7 +204,7 @@ public sealed class CatalogManagementController : ActorAwareControllerBase
                     Name = x.Name
                 })
                 .ToArray(),
-            Products = products
+            SearchResults = searchResults
                 .OrderBy(x => x.Name)
                 .Select(x => new ProductCatalogItemViewModel
                 {
@@ -186,27 +223,72 @@ public sealed class CatalogManagementController : ActorAwareControllerBase
     }
 
     private async Task<ModerationReviewsPageViewModel> BuildReviewsPageAsync(
+        string? query,
         long? productId,
         CancellationToken cancellationToken)
     {
+        var normalizedQuery = string.IsNullOrWhiteSpace(query) ? null : query.Trim();
+        var categories = await _categoryService.GetCategoriesAsync(cancellationToken);
+        var categoriesById = categories.ToDictionary(x => x.Id, x => x.Name);
+        var foundProducts = string.IsNullOrWhiteSpace(normalizedQuery)
+            ? Array.Empty<Product>()
+            : await _productService.SearchProductsAsync(normalizedQuery, 30, cancellationToken);
+
         if (!productId.HasValue)
         {
-            return new ModerationReviewsPageViewModel();
+            return new ModerationReviewsPageViewModel
+            {
+                SearchQuery = normalizedQuery,
+                FoundProducts = foundProducts
+                    .OrderBy(x => x.Name)
+                    .Select(x => new ProductCatalogItemViewModel
+                    {
+                        Id = x.Id,
+                        CategoryId = x.CategoryId,
+                        CategoryName = categoriesById.TryGetValue(x.CategoryId, out var category) ? category : $"#{x.CategoryId}",
+                        Name = x.Name,
+                        Price = x.Price,
+                        Discount = x.Discount,
+                        FinalPrice = x.EffectivePrice,
+                        Units = x.Units
+                    })
+                    .ToArray()
+            };
         }
 
         try
         {
             var details = await _reviewService.GetProductDetailsAsync(productId.Value, cancellationToken);
+            var reviewAuthors = await Task.WhenAll(details.Reviews.Select(x => x.UserId).Distinct().Select(id => _userService.GetUserByIdAsync(id, cancellationToken)));
+            var reviewAuthorsById = reviewAuthors.ToDictionary(x => x.Id);
             return new ModerationReviewsPageViewModel
             {
+                SearchQuery = normalizedQuery,
                 ProductId = details.ProductId,
                 ProductName = details.Name,
+                FoundProducts = foundProducts
+                    .OrderBy(x => x.Name)
+                    .Select(x => new ProductCatalogItemViewModel
+                    {
+                        Id = x.Id,
+                        CategoryId = x.CategoryId,
+                        CategoryName = categoriesById.TryGetValue(x.CategoryId, out var category) ? category : $"#{x.CategoryId}",
+                        Name = x.Name,
+                        Price = x.Price,
+                        Discount = x.Discount,
+                        FinalPrice = x.EffectivePrice,
+                        Units = x.Units
+                    })
+                    .ToArray(),
                 Reviews = details.Reviews
                     .OrderByDescending(x => x.CreatedAtUtc)
                     .Select(x => new ProductReviewViewModel
                     {
                         ReviewId = x.ReviewId,
                         UserId = x.UserId,
+                        AuthorDisplayName = reviewAuthorsById.TryGetValue(x.UserId, out var author)
+                            ? $"{author.FullName} ({author.Login})"
+                            : $"Пользователь #{x.UserId}",
                         Text = x.Text,
                         Rating = x.Rating,
                         CreatedAtUtc = x.CreatedAtUtc
@@ -218,7 +300,22 @@ public sealed class CatalogManagementController : ActorAwareControllerBase
         {
             return new ModerationReviewsPageViewModel
             {
+                SearchQuery = normalizedQuery,
                 ProductId = productId,
+                FoundProducts = foundProducts
+                    .OrderBy(x => x.Name)
+                    .Select(x => new ProductCatalogItemViewModel
+                    {
+                        Id = x.Id,
+                        CategoryId = x.CategoryId,
+                        CategoryName = categoriesById.TryGetValue(x.CategoryId, out var category) ? category : $"#{x.CategoryId}",
+                        Name = x.Name,
+                        Price = x.Price,
+                        Discount = x.Discount,
+                        FinalPrice = x.EffectivePrice,
+                        Units = x.Units
+                    })
+                    .ToArray(),
                 ErrorMessage = exception.Message
             };
         }

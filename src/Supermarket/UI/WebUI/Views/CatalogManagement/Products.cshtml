@@ -6,13 +6,13 @@
 <section class="catalog-header">
     <div>
         <h1>Управление каталогом</h1>
-        <p class="muted">Создание, изменение и удаление товаров для административных ролей.</p>
+        <p class="muted">Создание, поиск, изменение и удаление товаров.</p>
     </div>
     <a asp-controller="Catalog" asp-action="Index" class="button button--ghost">Каталог</a>
 </section>
 
 <section class="auth-card auth-card--wide">
-    <h2>Новый товар</h2>
+    <h2>@(Model.IsEditing ? $"Редактирование: {Model.EditingProductName}" : "Новый товар")</h2>
     <form asp-action="SaveProduct" method="post" class="form-grid">
         @Html.AntiForgeryToken()
         <input asp-for="EditForm.Id" type="hidden" />
@@ -48,28 +48,58 @@
         <span asp-validation-for="EditForm.Discount" class="validation"></span>
 
         <div class="form-actions">
-            <button type="submit" class="button button--primary">Сохранить</button>
+            <button type="submit" class="button button--primary">@(Model.IsEditing ? "Сохранить изменения" : "Создать товар")</button>
+            @if (Model.IsEditing)
+            {
+                <a asp-action="Products" asp-route-query="@Model.SearchQuery" class="button button--ghost">Сбросить редактирование</a>
+            }
         </div>
     </form>
 </section>
 
-@if (Model.Products.Count == 0)
+<section class="auth-card auth-card--wide">
+    <h2>Поиск товара</h2>
+    <form method="get" class="form-grid">
+        <label for="query">Название товара</label>
+        <input id="query" name="query" value="@Model.SearchQuery" class="input" placeholder="Например, молоко" />
+        <div class="form-actions">
+            <button type="submit" class="button button--primary">Найти</button>
+            <a asp-action="Products" class="button button--ghost">Показать последние</a>
+        </div>
+    </form>
+</section>
+
+@if (Model.SearchResults.Count == 0)
 {
-    <div class="empty-state">Товаров пока нет.</div>
+    <div class="empty-state">
+        @(string.IsNullOrWhiteSpace(Model.SearchQuery)
+            ? "Пока нет товаров для отображения."
+            : "По вашему запросу товары не найдены.")
+    </div>
 }
 else
 {
+    <section class="catalog-header">
+        <div>
+            <h2>Найденные товары</h2>
+            <p class="muted">
+                @(string.IsNullOrWhiteSpace(Model.SearchQuery)
+                    ? "Показаны последние товары. Выберите нужный для редактирования."
+                    : $"Результаты по запросу «{Model.SearchQuery}».")
+            </p>
+        </div>
+    </section>
+
     <div class="review-list">
-        @foreach (var product in Model.Products)
+        @foreach (var product in Model.SearchResults)
         {
             <article class="details-card">
                 <div class="review-card__meta">
-                    <span>Товар #@product.Id</span>
+                    <span>@product.Name</span>
                     <span>@product.CategoryName</span>
                 </div>
 
                 <div class="details-summary">
-                    <div><strong>Название:</strong> @product.Name</div>
                     <div><strong>Цена:</strong> @DisplayFormats.FormatMoney(product.Price)</div>
                     <div><strong>Скидка:</strong> @product.Discount.ToString("F2")%</div>
                     <div><strong>Итог:</strong> @DisplayFormats.FormatMoney(product.FinalPrice)</div>
@@ -77,25 +107,7 @@ else
                 </div>
 
                 <div class="form-actions">
-                    <form asp-action="SaveProduct" method="post" class="form-grid inline-form--wide">
-                        @Html.AntiForgeryToken()
-                        <input type="hidden" name="EditForm.Id" value="@product.Id" />
-                        <select name="EditForm.CategoryId" class="input">
-                            @foreach (var category in Model.Categories)
-                            {
-                                <option value="@category.Id" selected="@(category.Id == product.CategoryId)">@category.Name</option>
-                            }
-                        </select>
-                        <input type="text" name="EditForm.Name" value="@product.Name" class="input" />
-                        <input type="number" name="EditForm.Price" value="@product.Price.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)" min="0.01" step="0.01" class="input" />
-                        <select name="EditForm.Units" class="input">
-                            <option value="@DisplayFormats.Pieces" selected="@(DisplayFormats.NormalizeUnit(product.Units) == DisplayFormats.Pieces)">@DisplayFormats.Pieces</option>
-                            <option value="@DisplayFormats.Kilograms" selected="@(DisplayFormats.NormalizeUnit(product.Units) == DisplayFormats.Kilograms)">@DisplayFormats.Kilograms</option>
-                        </select>
-                        <input type="number" name="EditForm.Discount" value="@product.Discount.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)" min="0" max="100" step="0.01" class="input" />
-                        <button type="submit" class="button button--ghost">Обновить</button>
-                    </form>
-
+                    <a asp-action="Products" asp-route-query="@Model.SearchQuery" asp-route-editId="@product.Id" class="button button--primary">Редактировать</a>
                     <form asp-action="DeleteProduct" method="post" class="inline-form">
                         @Html.AntiForgeryToken()
                         <input type="hidden" name="id" value="@product.Id" />

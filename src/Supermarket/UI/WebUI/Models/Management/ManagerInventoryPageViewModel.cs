@@ -2,7 +2,7 @@ namespace Supermarket.WebUI.Models.Management;
 
 public sealed class ManagerInventoryPageViewModel
 {
-    public long StoreId { get; init; }
+    public string StoreAddress { get; init; } = string.Empty;
 
     public IReadOnlyCollection<ProductCatalogItemViewModel> CatalogProducts { get; init; } = Array.Empty<ProductCatalogItemViewModel>();
 

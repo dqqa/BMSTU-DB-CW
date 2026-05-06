@@ -6,7 +6,7 @@
 <section class="catalog-header">
     <div>
         <h1>Доставка заказов</h1>
-        <p class="muted">Магазин #@Model.StoreId.</p>
+        <p class="muted">@Model.StoreAddress</p>
     </div>
     <a asp-action="Index" class="button button--ghost">Назад</a>
 </section>
@@ -23,14 +23,14 @@ else
             <article class="details-card">
                 <div class="review-card__meta">
                     <span>Заказ #@order.OrderId</span>
-                    <span>@order.Status</span>
+                    <span>@DisplayFormats.FormatOrderStatus(order.Status)</span>
                     <span>@order.CreatedAtUtc.ToLocalTime().ToString("g")</span>
                 </div>
 
                 <div class="details-summary">
                     <div><strong>Магазин:</strong> @order.StoreAddress</div>
                     <div><strong>Клиент:</strong> @order.CustomerAddress</div>
-                    <div><strong>Курьер:</strong> @(order.CourierId?.ToString() ?? "не назначен")</div>
+                    <div><strong>Курьер:</strong> @(string.IsNullOrWhiteSpace(order.CourierDisplayName) ? "не назначен" : order.CourierDisplayName)</div>
                     <div><strong>Сумма:</strong> @DisplayFormats.FormatMoney(order.TotalCost)</div>
                 </div>
 
@@ -42,7 +42,7 @@ else
                             @foreach (var courier in Model.Couriers)
                             {
                                 <option value="@courier.CourierId" selected="@(order.CourierId == courier.CourierId)">
-                                    Courier #@courier.CourierId / @courier.Login
+                                    @courier.FullName (@courier.Login)
                                 </option>
                             }
                         </select>

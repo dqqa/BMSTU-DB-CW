@@ -7,9 +7,8 @@
     <article class="details-card">
         <h1>Профиль</h1>
         <div class="details-summary">
-            <div><strong>Id:</strong> @Model.UserId</div>
             <div><strong>Логин:</strong> @Model.Login</div>
-            <div><strong>Роль:</strong> @Model.Role</div>
+            <div><strong>Роль:</strong> @DisplayFormats.FormatRole(Model.Role)</div>
             <div><strong>ФИО:</strong> @Model.FullName</div>
             <div><strong>Email:</strong> @Model.Email</div>
             <div><strong>Телефон:</strong> @(string.IsNullOrWhiteSpace(Model.Phone) ? "-" : Model.Phone)</div>

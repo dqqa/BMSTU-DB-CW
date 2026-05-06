@@ -118,7 +118,7 @@ public sealed class ManagerService : IManagerService
         var order = await LoadStoreOrderAsync(storeId, orderId, cancellationToken);
         if (order.Status != OrderStatus.OutForDelivery)
         {
-            throw new ValidationException("Завершить можно только заказ в статусе OutForDelivery.");
+            throw new ValidationException("Завершить можно только заказ в статусе «В доставке».");
         }
 
         order.Status = OrderStatus.Delivered;
@@ -195,7 +195,7 @@ public sealed class ManagerService : IManagerService
                 order.DeliveryType,
                 order.Status,
                 order.CreatedAtUtc,
-                order.TotalCost);
+                order.Items.Sum(x => x.TotalPrice));
         }).ToArray();
     }
 

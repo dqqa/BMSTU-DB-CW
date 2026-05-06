@@ -13,15 +13,18 @@ public sealed class CatalogController : Controller
     private readonly ILogger<CatalogController> _logger;
     private readonly IProductService _productService;
     private readonly IReviewService _reviewService;
+    private readonly IUserService _userService;
 
     public CatalogController(
         ILogger<CatalogController> logger,
         IProductService productService,
-        IReviewService reviewService)
+        IReviewService reviewService,
+        IUserService userService)
     {
         _logger = logger;
         _productService = productService;
         _reviewService = reviewService;
+        _userService = userService;
     }
 
     [HttpGet]
@@ -57,6 +60,7 @@ public sealed class CatalogController : Controller
     {
         var details = await _reviewService.GetProductDetailsAsync(id, cancellationToken);
         var currentUserId = User.GetUserId();
+        var reviewAuthors = await LoadReviewAuthorsAsync(details.Reviews.Select(x => x.UserId), cancellationToken);
         var ownReview = currentUserId.HasValue
             ? details.Reviews.FirstOrDefault(x => x.UserId == currentUserId.Value)
             : null;
@@ -74,6 +78,9 @@ public sealed class CatalogController : Controller
                 {
                     ReviewId = x.ReviewId,
                     UserId = x.UserId,
+                    AuthorDisplayName = reviewAuthors.TryGetValue(x.UserId, out var author)
+                        ? $"{author.FullName} ({author.Login})"
+                        : $"Пользователь #{x.UserId}",
                     Text = x.Text,
                     Rating = x.Rating,
                     CreatedAtUtc = x.CreatedAtUtc
@@ -177,6 +184,7 @@ public sealed class CatalogController : Controller
     {
         var details = await _reviewService.GetProductDetailsAsync(productId, cancellationToken);
         var currentUserId = User.GetUserId();
+        var reviewAuthors = await LoadReviewAuthorsAsync(details.Reviews.Select(x => x.UserId), cancellationToken);
         var ownReview = currentUserId.HasValue
             ? details.Reviews.FirstOrDefault(x => x.UserId == currentUserId.Value)
             : null;
@@ -195,6 +203,9 @@ public sealed class CatalogController : Controller
                 {
                     ReviewId = x.ReviewId,
                     UserId = x.UserId,
+                    AuthorDisplayName = reviewAuthors.TryGetValue(x.UserId, out var author)
+                        ? $"{author.FullName} ({author.Login})"
+                        : $"Пользователь #{x.UserId}",
                     Text = x.Text,
                     Rating = x.Rating,
                     CreatedAtUtc = x.CreatedAtUtc
@@ -204,5 +215,13 @@ public sealed class CatalogController : Controller
             HasOwnReview = ownReview is not null,
             ReviewForm = reviewForm
         });
+    }
+
+    private async Task<Dictionary<long, Supermarket.Domain.Entities.User>> LoadReviewAuthorsAsync(
+        IEnumerable<long> userIds,
+        CancellationToken cancellationToken)
+    {
+        var authors = await Task.WhenAll(userIds.Distinct().Select(id => _userService.GetUserByIdAsync(id, cancellationToken)));
+        return authors.ToDictionary(x => x.Id);
     }
 }

@@ -10,6 +10,8 @@ public sealed class DeliveryOrderViewModel
 
     public long? CourierId { get; init; }
 
+    public string? CourierDisplayName { get; init; }
+
     public string Status { get; init; } = string.Empty;
 
     public string DeliveryType { get; init; } = string.Empty;

@@ -2,7 +2,7 @@ namespace Supermarket.WebUI.Models.Deliveries;
 
 public sealed class CourierDashboardViewModel
 {
-    public long CourierId { get; init; }
+    public string CourierDisplayName { get; init; } = string.Empty;
 
     public IReadOnlyCollection<DeliveryOrderViewModel> AvailableOrders { get; init; } = Array.Empty<DeliveryOrderViewModel>();
 

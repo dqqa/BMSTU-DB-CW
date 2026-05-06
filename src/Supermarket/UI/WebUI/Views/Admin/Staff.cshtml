@@ -63,12 +63,15 @@
     <section class="details-card">
         <h2>Найденный пользователь</h2>
         <div class="details-summary">
-            <div><strong>Id:</strong> @Model.FoundUser.UserId</div>
             <div><strong>ФИО:</strong> @Model.FoundUser.FullName</div>
-            <div><strong>Login:</strong> @Model.FoundUser.Login</div>
+            <div><strong>Логин:</strong> @Model.FoundUser.Login</div>
             <div><strong>Email:</strong> @Model.FoundUser.Email</div>
-            <div><strong>Роль:</strong> @Model.FoundUser.Role</div>
+            <div><strong>Роль:</strong> @DisplayFormats.FormatRole(Model.FoundUser.Role)</div>
             <div><strong>Телефон:</strong> @(Model.FoundUser.Phone ?? "-")</div>
+            @if (!string.IsNullOrWhiteSpace(Model.FoundUser.ManagerStoreAddress))
+            {
+                <div><strong>Магазин менеджера:</strong> @Model.FoundUser.ManagerStoreAddress</div>
+            }
         </div>
 
         <div class="form-actions staff-actions">
@@ -86,12 +89,12 @@
                             @foreach (var store in Model.Stores)
                             {
                                 <option value="@store.StoreId" selected="@(store.StoreId == (Model.FoundUser.ManagerStoreId ?? Model.SelectedManagersStoreId))">
-                                    #@store.StoreId - @store.Address
+                                    @store.Address
                                 </option>
                             }
                         </select>
                     }
-                    <button type="submit" class="button button--ghost">@role</button>
+                    <button type="submit" class="button button--ghost">@DisplayFormats.FormatRole(role.ToString())</button>
                 </form>
             }
         </div>
@@ -106,7 +109,7 @@
             <select name="managersStoreId" class="input">
                 @foreach (var store in Model.Stores)
                 {
-                    <option value="@store.StoreId" selected="@(store.StoreId == Model.SelectedManagersStoreId)">#@store.StoreId - @store.Address</option>
+                    <option value="@store.StoreId" selected="@(store.StoreId == Model.SelectedManagersStoreId)">@store.Address</option>
                 }
             </select>
             <button type="submit" class="button button--primary">Показать</button>
@@ -123,10 +126,9 @@
                 {
                     <article class="details-card">
                         <div class="details-summary">
-                            <div><strong>ManagerId:</strong> @manager.ManagerId</div>
-                            <div><strong>UserId:</strong> @manager.UserId</div>
-                            <div><strong>Login:</strong> @manager.Login</div>
-                            <div><strong>StoreId:</strong> @manager.StoreId</div>
+                            <div><strong>ФИО:</strong> @manager.FullName</div>
+                            <div><strong>Логин:</strong> @manager.Login</div>
+                            <div><strong>Магазин:</strong> @manager.StoreAddress</div>
                             <div><strong>Нанят:</strong> @manager.HiredAtUtc.ToLocalTime().ToString("g")</div>
                         </div>
                     </article>
@@ -148,9 +150,8 @@
                 {
                     <article class="details-card">
                         <div class="details-summary">
-                            <div><strong>CourierId:</strong> @courier.CourierId</div>
-                            <div><strong>UserId:</strong> @courier.UserId</div>
-                            <div><strong>Login:</strong> @courier.Login</div>
+                            <div><strong>ФИО:</strong> @courier.FullName</div>
+                            <div><strong>Логин:</strong> @courier.Login</div>
                         </div>
                     </article>
                 }

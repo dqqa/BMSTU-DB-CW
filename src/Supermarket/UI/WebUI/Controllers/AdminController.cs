@@ -312,6 +312,9 @@ public sealed class AdminController : ActorAwareControllerBase
                     Role = profile.Role.ToString(),
                     Phone = profile.Phone,
                     ManagerStoreId = profile.ManagerStoreId,
+                    ManagerStoreAddress = profile.ManagerStoreId.HasValue
+                        ? (await _storeService.GetStoreByIdAsync(profile.ManagerStoreId.Value, cancellationToken)).Address
+                        : null,
                     CourierId = profile.CourierId
                 };
             }
@@ -330,7 +333,10 @@ public sealed class AdminController : ActorAwareControllerBase
         var managerUsers = await Task.WhenAll(managers.Select(x => _userService.GetUserByIdAsync(x.UserId, cancellationToken)));
         var courierUsers = await Task.WhenAll(couriers.Select(x => _userService.GetUserByIdAsync(x.UserId, cancellationToken)));
         var managerLoginsByUserId = managerUsers.ToDictionary(x => x.Id, x => x.Login);
+        var managerNamesByUserId = managerUsers.ToDictionary(x => x.Id, x => x.FullName);
         var courierLoginsByUserId = courierUsers.ToDictionary(x => x.Id, x => x.Login);
+        var courierNamesByUserId = courierUsers.ToDictionary(x => x.Id, x => x.FullName);
+        var storesById = stores.ToDictionary(x => x.Id);
 
         return new AdminStaffPageViewModel
         {
@@ -344,14 +350,16 @@ public sealed class AdminController : ActorAwareControllerBase
                 ManagerId = x.Id,
                 UserId = x.UserId,
                 Login = managerLoginsByUserId.TryGetValue(x.UserId, out var managerLogin) ? managerLogin : string.Empty,
-                StoreId = x.StoreId,
+                FullName = managerNamesByUserId.TryGetValue(x.UserId, out var managerName) ? managerName : string.Empty,
+                StoreAddress = storesById.TryGetValue(x.StoreId, out var store) ? store.Address : $"Магазин #{x.StoreId}",
                 HiredAtUtc = x.HiredAtUtc
             }).ToArray(),
             Couriers = couriers.OrderBy(x => x.Id).Select(x => new CourierCardViewModel
             {
                 CourierId = x.Id,
                 UserId = x.UserId,
-                Login = courierLoginsByUserId.TryGetValue(x.UserId, out var courierLogin) ? courierLogin : string.Empty
+                Login = courierLoginsByUserId.TryGetValue(x.UserId, out var courierLogin) ? courierLogin : string.Empty,
+                FullName = courierNamesByUserId.TryGetValue(x.UserId, out var courierName) ? courierName : string.Empty
             }).ToArray()
         };
     }

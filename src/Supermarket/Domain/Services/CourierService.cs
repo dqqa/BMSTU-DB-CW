@@ -68,13 +68,13 @@ public sealed class CourierService : ICourierService
     {
         if (status is not OrderStatus.OutForDelivery and not OrderStatus.Delivered)
         {
-            throw new ValidationException("Курьер может выставлять только статусы OutForDelivery и Delivered.");
+            throw new ValidationException("Курьер может выставлять только статусы «В доставке» и «Доставлен».");
         }
 
         var order = await LoadOrderAsync(orderId, cancellationToken);
         if (status == OrderStatus.Delivered && order.Status != OrderStatus.OutForDelivery)
         {
-            throw new ValidationException("Доставить можно только заказ в статусе OutForDelivery.");
+            throw new ValidationException("Доставить можно только заказ в статусе «В доставке».");
         }
 
         order.Status = status;
@@ -97,7 +97,7 @@ public sealed class CourierService : ICourierService
 
         if (order.Status != OrderStatus.OutForDelivery)
         {
-            throw new ValidationException("Доставить можно только заказ в статусе OutForDelivery.");
+            throw new ValidationException("Доставить можно только заказ в статусе «В доставке».");
         }
 
         order.Status = OrderStatus.Delivered;
@@ -190,7 +190,7 @@ public sealed class CourierService : ICourierService
                 order.DeliveryType,
                 order.Status,
                 order.CreatedAtUtc,
-                order.TotalCost);
+                order.Items.Sum(x => x.TotalPrice));
         }).ToArray();
     }
 

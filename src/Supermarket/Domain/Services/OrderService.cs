@@ -174,7 +174,7 @@ public sealed class OrderService : IOrderService
 
             if (order.Status != OrderStatus.Pending)
             {
-                throw new ValidationException("Подтверждать можно только заказ в статусе Pending.");
+                throw new ValidationException("Подтверждать можно только заказ в статусе «Ожидает подтверждения».");
             }
 
             if (_clock.UtcNow > order.PayBeforeUtc)
@@ -338,7 +338,7 @@ public sealed class OrderService : IOrderService
             order.Status,
             order.CreatedAtUtc,
             order.PayBeforeUtc,
-            order.TotalCost,
+            order.Items.Sum(x => x.TotalPrice),
             order.Items
                 .Select(x => new OrderItemDto(
                     x.ProductId,

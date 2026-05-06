@@ -4,9 +4,9 @@ public sealed class StoreOrderViewModel
 {
     public long OrderId { get; init; }
 
-    public long UserId { get; init; }
+    public string UserDisplayName { get; init; } = string.Empty;
 
-    public long AddressId { get; init; }
+    public string AddressText { get; init; } = string.Empty;
 
     public string DeliveryType { get; init; } = string.Empty;
 

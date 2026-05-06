@@ -16,5 +16,7 @@ public sealed class UserProfileCardViewModel
 
     public long? ManagerStoreId { get; init; }
 
+    public string? ManagerStoreAddress { get; init; }
+
     public long? CourierId { get; init; }
 }

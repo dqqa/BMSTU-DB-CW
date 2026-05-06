@@ -1,14 +1,8 @@
 document.addEventListener("DOMContentLoaded", () => {
-    const unitSelect = document.querySelector("[data-unit-select='inventory-product']");
-    const quantityInput = document.querySelector("[data-quantity-input='inventory-product']");
-
-    if (!unitSelect || !quantityInput) {
-        return;
-    }
-
-    const syncQuantityInput = () => {
-        const selectedOption = unitSelect.options[unitSelect.selectedIndex];
-        const unit = selectedOption?.dataset.unit === "кг" ? "кг" : "шт";
+    const syncQuantityInput = (quantityInput, unit) => {
+        if (!quantityInput) {
+            return;
+        }
 
         if (unit === "кг") {
             quantityInput.step = "0.01";
@@ -25,6 +19,87 @@ document.addEventListener("DOMContentLoaded", () => {
         quantityInput.value = String(Math.max(1, Math.round(currentValue)));
     };
 
-    unitSelect.addEventListener("change", syncQuantityInput);
-    syncQuantityInput();
+    document.querySelectorAll("[data-product-search]").forEach(searchInput => {
+        const targetId = searchInput.dataset.productTarget;
+        const endpoint = searchInput.dataset.productEndpoint;
+        const unitTargetId = searchInput.dataset.productUnitTarget;
+        const hiddenInput = targetId ? document.getElementById(targetId) : null;
+        const unitInput = unitTargetId ? document.getElementById(unitTargetId) : null;
+        const quantityInput = unitTargetId
+            ? document.querySelector("[data-quantity-input='inventory-product']")
+            : null;
+        const listId = searchInput.getAttribute("list");
+        const datalist = listId ? document.getElementById(listId) : null;
+
+        if (!hiddenInput || !endpoint || !datalist) {
+            return;
+        }
+
+        const syncSelectedProduct = () => {
+            const selectedOption = Array.from(datalist.options)
+                .find(option => option.value === searchInput.value);
+
+            if (!selectedOption) {
+                hiddenInput.value = "";
+                if (unitInput) {
+                    unitInput.value = "шт";
+                    syncQuantityInput(quantityInput, "шт");
+                }
+
+                return;
+            }
+
+            hiddenInput.value = selectedOption.dataset.productId || "";
+            if (unitInput) {
+                unitInput.value = selectedOption.dataset.unit || "шт";
+                syncQuantityInput(quantityInput, unitInput.value);
+            }
+        };
+
+        let searchTimeoutId = 0;
+
+        const loadProducts = async query => {
+            if (query.trim().length < 2) {
+                datalist.innerHTML = "";
+                syncSelectedProduct();
+                return;
+            }
+
+            const url = `${endpoint}?query=${encodeURIComponent(query.trim())}`;
+            const response = await fetch(url, { headers: { "X-Requested-With": "XMLHttpRequest" } });
+            if (!response.ok) {
+                return;
+            }
+
+            const products = await response.json();
+            datalist.innerHTML = "";
+
+            products.forEach(product => {
+                const option = document.createElement("option");
+                option.value = product.displayText;
+                option.dataset.productId = String(product.id);
+                if (product.units) {
+                    option.dataset.unit = product.units;
+                }
+
+                datalist.appendChild(option);
+            });
+
+            syncSelectedProduct();
+        };
+
+        searchInput.addEventListener("input", () => {
+            window.clearTimeout(searchTimeoutId);
+            searchTimeoutId = window.setTimeout(() => {
+                loadProducts(searchInput.value);
+            }, 200);
+        });
+
+        searchInput.addEventListener("change", syncSelectedProduct);
+        searchInput.addEventListener("blur", syncSelectedProduct);
+
+        if (unitInput) {
+            syncQuantityInput(quantityInput, unitInput.value);
+        }
+    });
 });

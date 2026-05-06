@@ -12,6 +12,7 @@ namespace Supermarket.WebUI.Controllers;
 
 public sealed class ManagerController : ActorAwareControllerBase
 {
+    private readonly IAddressService _addressService;
     private readonly ICategoryService _categoryService;
     private readonly IInventoryService _inventoryService;
     private readonly ILogger<ManagerController> _logger;
@@ -23,6 +24,7 @@ public sealed class ManagerController : ActorAwareControllerBase
     private readonly IUserService _userService;
 
     public ManagerController(
+        IAddressService addressService,
         ICategoryService categoryService,
         IInventoryService inventoryService,
         ILogger<ManagerController> logger,
@@ -34,6 +36,7 @@ public sealed class ManagerController : ActorAwareControllerBase
         IUserService userService)
         : base(staffService)
     {
+        _addressService = addressService;
         _categoryService = categoryService;
         _inventoryService = inventoryService;
         _logger = logger;
@@ -55,7 +58,6 @@ public sealed class ManagerController : ActorAwareControllerBase
 
         var manager = await GetRequiredManagerProfileAsync(cancellationToken);
         var store = await _storeService.GetStoreByIdAsync(manager.StoreId, cancellationToken);
-        ViewData["StoreId"] = manager.StoreId;
         ViewData["StoreAddress"] = store.Address;
         return View();
     }
@@ -86,7 +88,7 @@ public sealed class ManagerController : ActorAwareControllerBase
             var manager = await GetRequiredManagerProfileAsync(cancellationToken);
             await EnsureOrderBelongsToStoreAsync(manager.StoreId, orderId, cancellationToken);
             await _orderService.UpdateOrderStatusAsync(orderId, OrderStatus.Preparing, cancellationToken);
-            TempData["SuccessMessage"] = $"Заказ #{orderId} переведён в статус Preparing.";
+            TempData["SuccessMessage"] = $"Заказ #{orderId} переведен в статус «Сборка».";
         }
         catch (DomainException exception)
         {
@@ -232,30 +234,67 @@ public sealed class ManagerController : ActorAwareControllerBase
         return RedirectToAction(nameof(Deliveries));
     }
 
+    [HttpGet]
+    public async Task<IActionResult> SearchProducts(string query, CancellationToken cancellationToken)
+    {
+        if (!IsActorRole(WebActorRole.Manager))
+        {
+            return Forbid();
+        }
+
+        if (string.IsNullOrWhiteSpace(query))
+        {
+            return Json(Array.Empty<object>());
+        }
+
+        var categories = await _categoryService.GetCategoriesAsync(cancellationToken);
+        var categoriesById = categories.ToDictionary(x => x.Id, x => x.Name);
+        var products = await _productService.SearchProductsAsync(query.Trim(), 20, cancellationToken);
+
+        return Json(products.Select(x => new
+        {
+            id = x.Id,
+            name = x.Name,
+            units = DisplayFormats.NormalizeUnit(x.Units),
+            displayText = $"{x.Name} ({(categoriesById.TryGetValue(x.CategoryId, out var categoryName) ? categoryName : "Без категории")}, {DisplayFormats.NormalizeUnit(x.Units)})"
+        }));
+    }
+
     private async Task<ManagerOrdersPageViewModel> BuildOrdersPageAsync(long storeId, CancellationToken cancellationToken)
     {
         var orders = await _orderService.GetOrdersByStoreAsync(storeId, cancellationToken);
+        var store = await _storeService.GetStoreByIdAsync(storeId, cancellationToken);
         var productIds = orders.SelectMany(x => x.Items).Select(x => x.ProductId).Distinct().ToArray();
+        var addressIds = orders.Select(x => x.AddressId).Distinct().ToArray();
+        var userIds = orders.Select(x => x.UserId).Distinct().ToArray();
         var products = productIds.Length == 0
             ? Array.Empty<Product>()
             : await _productService.GetProductsByIdsAsync(productIds, cancellationToken);
+        var addresses = await Task.WhenAll(addressIds.Select(id => _addressService.GetAddressByIdAsync(id, cancellationToken)));
+        var users = await Task.WhenAll(userIds.Select(id => _userService.GetUserByIdAsync(id, cancellationToken)));
         var productsById = products.ToDictionary(x => x.Id);
+        var addressesById = addresses.ToDictionary(x => x.Id);
+        var usersById = users.ToDictionary(x => x.Id);
 
         return new ManagerOrdersPageViewModel
         {
-            StoreId = storeId,
+            StoreAddress = store.Address,
             Orders = orders
                 .OrderByDescending(x => x.CreatedAtUtc)
                 .Select(x => new StoreOrderViewModel
                 {
                     OrderId = x.OrderId,
-                    UserId = x.UserId,
-                    AddressId = x.AddressId,
+                    UserDisplayName = usersById.TryGetValue(x.UserId, out var user)
+                        ? $"{user.FullName} ({user.Login})"
+                        : $"Пользователь #{x.UserId}",
+                    AddressText = addressesById.TryGetValue(x.AddressId, out var address)
+                        ? address.DisplayText
+                        : $"Адрес #{x.AddressId}",
                     DeliveryType = x.DeliveryType.ToString(),
                     Status = x.Status.ToString(),
                     CreatedAtUtc = x.CreatedAtUtc,
                     PayBeforeUtc = x.PayBeforeUtc,
-                    TotalCost = x.TotalCost,
+                    TotalCost = x.Items.Sum(item => item.TotalPrice),
                     Items = x.Items.Select(item => new StoreOrderItemViewModel
                     {
                         ProductId = item.ProductId,
@@ -277,14 +316,15 @@ public sealed class ManagerController : ActorAwareControllerBase
         CancellationToken cancellationToken)
     {
         var inventory = await _inventoryService.GetStoreInventoryAsync(storeId, cancellationToken);
-        var products = await _productService.GetProductsAsync(1, 200, cancellationToken);
+        var store = await _storeService.GetStoreByIdAsync(storeId, cancellationToken);
+        var products = await _productService.GetProductsAsync(1, 2000, cancellationToken);
         var categories = await _categoryService.GetCategoriesAsync(cancellationToken);
         var categoriesById = categories.ToDictionary(x => x.Id);
         var productsById = products.ToDictionary(x => x.Id);
 
         return new ManagerInventoryPageViewModel
         {
-            StoreId = storeId,
+            StoreAddress = store.Address,
             CatalogProducts = products
                 .OrderBy(x => x.Name)
                 .Select(x => new ProductCatalogItemViewModel
@@ -325,16 +365,24 @@ public sealed class ManagerController : ActorAwareControllerBase
     private async Task<ManagerDeliveryPageViewModel> BuildDeliveriesPageAsync(long storeId, CancellationToken cancellationToken)
     {
         var orders = await _managerService.GetStoreDeliveryOrdersAsync(storeId, cancellationToken);
+        var store = await _storeService.GetStoreByIdAsync(storeId, cancellationToken);
         var couriers = await _staffService.GetCouriersAsync(cancellationToken);
         var courierUsers = await Task.WhenAll(couriers.Select(x => _userService.GetUserByIdAsync(x.UserId, cancellationToken)));
+        var courierUsersById = courierUsers.ToDictionary(x => x.Id);
         var courierLoginsByUserId = courierUsers.ToDictionary(x => x.Id, x => x.Login);
+        var courierNamesByUserId = courierUsers.ToDictionary(x => x.Id, x => x.FullName);
 
         return new ManagerDeliveryPageViewModel
         {
-            StoreId = storeId,
+            StoreAddress = store.Address,
             Orders = orders
                 .OrderByDescending(x => x.CreatedAtUtc)
-                .Select(MapDelivery)
+                .Select(x => MapDelivery(
+                    x,
+                    x.CourierId.HasValue && couriers.FirstOrDefault(courier => courier.Id == x.CourierId.Value) is { } courierProfile &&
+                    courierUsersById.TryGetValue(courierProfile.UserId, out var courierUser)
+                        ? $"{courierUser.FullName} ({courierUser.Login})"
+                        : null))
                 .ToArray(),
             Couriers = couriers
                 .OrderBy(x => x.Id)
@@ -342,7 +390,8 @@ public sealed class ManagerController : ActorAwareControllerBase
                 {
                     CourierId = x.Id,
                     UserId = x.UserId,
-                    Login = courierLoginsByUserId.TryGetValue(x.UserId, out var courierLogin) ? courierLogin : string.Empty
+                    Login = courierLoginsByUserId.TryGetValue(x.UserId, out var courierLogin) ? courierLogin : string.Empty,
+                    FullName = courierNamesByUserId.TryGetValue(x.UserId, out var courierName) ? courierName : string.Empty
                 })
                 .ToArray()
         };
@@ -357,7 +406,7 @@ public sealed class ManagerController : ActorAwareControllerBase
         }
     }
 
-    private static DeliveryOrderViewModel MapDelivery(Domain.Models.DeliveryOrderDto order) =>
+    private static DeliveryOrderViewModel MapDelivery(Domain.Models.DeliveryOrderDto order, string? courierDisplayName) =>
         new()
         {
             OrderId = order.OrderId,
@@ -366,6 +415,7 @@ public sealed class ManagerController : ActorAwareControllerBase
             Status = order.Status.ToString(),
             DeliveryType = order.DeliveryType.ToString(),
             CourierId = order.CourierId,
+            CourierDisplayName = courierDisplayName,
             TotalCost = order.TotalCost,
             CreatedAtUtc = order.CreatedAtUtc
         };
