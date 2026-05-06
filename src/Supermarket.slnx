@@ -1,4 +1,9 @@
 <Solution>
+  <Folder Name="/Supermarket/" />
+  <Folder Name="/Supermarket/UI/" />
+  <Folder Name="/Supermarket/UI/WebUI/">
+    <Project Path="Supermarket/UI/WebUI/Supermarket.WebUI.csproj" />
+  </Folder>
   <Project Path="Supermarket.IntegrationTests/Supermarket.IntegrationTests.csproj" />
   <Project Path="Supermarket.UnitTests/Supermarket.UnitTests.csproj" />
   <Project Path="Supermarket/Domain/Supermarket.Domain.csproj" />

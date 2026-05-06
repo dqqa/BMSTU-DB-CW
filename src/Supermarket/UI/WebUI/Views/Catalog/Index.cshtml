@@ -1,0 +1,64 @@
+@model Supermarket.WebUI.Models.Catalog.CatalogIndexViewModel
+@{
+    ViewData["Title"] = "Каталог";
+}
+
+<section class="catalog-header">
+    <div>
+        <h1>Каталог товаров</h1>
+        <p class="muted">Простой стартовый GUI для просмотра каталога и отзывов.</p>
+    </div>
+
+    <form method="get" class="search-form">
+        <input type="text" name="query" value="@Model.Query" class="input" placeholder="Поиск по названию" />
+        <button type="submit" class="button button--primary">Найти</button>
+        @if (!string.IsNullOrWhiteSpace(Model.Query))
+        {
+            <a asp-action="Index" class="button button--ghost">Сбросить</a>
+        }
+    </form>
+</section>
+
+<section class="catalog-grid">
+    @foreach (var product in Model.Products)
+    {
+        <article class="product-card">
+            <div class="product-card__body">
+                <h2>@product.Name</h2>
+                <div class="product-meta">Единица: @DisplayFormats.NormalizeUnit(product.Units)</div>
+                @if (product.Discount > 0)
+                {
+                    <div class="price-block">
+                        <span class="price-old">@DisplayFormats.FormatMoney(product.Price)</span>
+                        <span class="price-new">@DisplayFormats.FormatMoney(product.FinalPrice)</span>
+                        <span class="badge">-@product.Discount.ToString("F0")%</span>
+                    </div>
+                }
+                else
+                {
+                    <div class="price-block">
+                        <span class="price-new">@DisplayFormats.FormatMoney(product.Price)</span>
+                    </div>
+                }
+            </div>
+            <div class="product-card__footer">
+                <a asp-action="Details" asp-route-id="@product.Id" class="button button--ghost">Карточка товара</a>
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <form asp-controller="Cart" asp-action="Add" method="post" class="inline-form">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="productId" value="@product.Id" />
+                        <input type="hidden" name="returnUrl" value="@(Context.Request.Path + Context.Request.QueryString.ToString())" />
+                        <input class="input input--small" type="number" min="@DisplayFormats.QuantityMin(product.Units)" step="@DisplayFormats.QuantityStep(product.Units)" name="quantity" value="@DisplayFormats.QuantityValue(1, product.Units)" />
+                        <button type="submit" class="button button--primary">В корзину</button>
+                    </form>
+                }
+            </div>
+        </article>
+    }
+</section>
+
+@if (Model.Products.Count == 0)
+{
+    <div class="empty-state">По вашему запросу ничего не найдено.</div>
+}

@@ -1,0 +1,60 @@
+@model Supermarket.WebUI.Models.Cart.CartPageViewModel
+@{
+    ViewData["Title"] = "Корзина";
+}
+
+<section class="catalog-header">
+    <div>
+        <h1>Корзина</h1>
+        <p class="muted">Проверьте количество товаров перед оформлением заказа.</p>
+    </div>
+    @if (Model.Items.Count > 0)
+    {
+        <div class="form-actions">
+            <a asp-controller="Orders" asp-action="Create" class="button button--primary">Оформить заказ</a>
+            <form asp-action="Clear" method="post" class="inline-form">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="button">Очистить корзину</button>
+            </form>
+        </div>
+    }
+</section>
+
+@if (Model.Items.Count == 0)
+{
+    <div class="empty-state">Корзина пуста.</div>
+}
+else
+{
+    <div class="review-list">
+        @foreach (var item in Model.Items)
+        {
+            <article class="details-card">
+                <h2>@item.ProductName</h2>
+                <div class="review-card__meta">
+                    <span>@DisplayFormats.NormalizeUnit(item.Units)</span>
+                    <span>Цена: @DisplayFormats.FormatMoney(item.UnitPrice)</span>
+                    <span>Скидка: @item.Discount.ToString("F0")%</span>
+                    <span>Итого: @DisplayFormats.FormatMoney(item.TotalPrice)</span>
+                </div>
+                <div class="form-actions">
+                    <form asp-action="Update" method="post" class="inline-form inline-form--wide">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="productId" value="@item.ProductId" />
+                        <input class="input input--small" type="number" step="@DisplayFormats.QuantityStep(item.Units)" min="@DisplayFormats.QuantityMin(item.Units)" name="quantity" value="@DisplayFormats.QuantityValue(item.Quantity, item.Units)" />
+                        <button type="submit" class="button button--ghost">Обновить</button>
+                    </form>
+                    <form asp-action="Remove" method="post" class="inline-form">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="productId" value="@item.ProductId" />
+                        <button type="submit" class="button">Удалить</button>
+                    </form>
+                </div>
+            </article>
+        }
+    </div>
+
+    <div class="summary-panel">
+        <strong>Общая сумма:</strong> @DisplayFormats.FormatMoney(Model.TotalCost)
+    </div>
+}

@@ -1,0 +1,274 @@
+@startuml
+title Компонент пользовательского графического интерфейса
+title UML диаграмма классов (L4)
+
+skinparam classAttributeIconSize 0
+top to bottom direction
+
+' Startup / auth
+
+class Program {
+    +Main(args) : void
+}
+
+class JwtTokenService {
+    -_options : JwtOptions
+    +CreateToken(user, actorRole) : JwtTokenEnvelope
+}
+
+class LiveActorClaimsTransformation {
+    -_staffService : IStaffService
+    +TransformAsync(principal) : ClaimsPrincipal
+}
+
+class JwtOptions {
+    +Issuer : string
+    +Audience : string
+    +SigningKey : string
+    +CookieName : string
+    +AccessTokenLifetimeMinutes : int
+}
+
+class ActorRoleResolver {
+    +Resolve(user, manager, courier) : string
+}
+
+class ClaimsPrincipalExtensions {
+    +GetUserId(principal) : long?
+    +GetActorRole(principal) : string?
+    +GetLogin(principal) : string?
+}
+
+class JwtTokenEnvelope {
+    +AccessToken : string
+    +ExpiresAtUtc : DateTimeOffset
+}
+
+' Base controllers
+
+class AuthorizedControllerBase {
+    +GetRequiredUserId() : long
+}
+
+class ActorAwareControllerBase {
+    -_staffService : IStaffService
+    +GetCurrentActorRole() : string?
+    +IsActorRole(actorRoles) : bool
+    +GetCurrentActorStateAsync() : Task<UserActorState>
+    +GetRequiredManagerProfileAsync() : Task<Manager>
+    +GetRequiredCourierProfileAsync() : Task<Courier>
+}
+
+' Controllers
+
+class HomeController
+
+class AccountController {
+    -_authService : IAuthService
+    -_jwtTokenService : IJwtTokenService
+    -_staffService : IStaffService
+    +Login() : IActionResult
+    +Register() : IActionResult
+    +Logout() : IActionResult
+}
+
+class CatalogController {
+    -_productService : IProductService
+    -_reviewService : IReviewService
+    +Index() : Task<IActionResult>
+    +Details(id) : Task<IActionResult>
+    +CreateReview(model) : Task<IActionResult>
+    +UpdateReview(model) : Task<IActionResult>
+    +DeleteReview(productId) : Task<IActionResult>
+}
+
+class CartController {
+    -_cartService : ICartService
+    +Index() : Task<IActionResult>
+    +Add(productId, quantity) : Task<IActionResult>
+    +Update(productId, quantity) : Task<IActionResult>
+    +Remove(productId) : Task<IActionResult>
+    +Clear() : Task<IActionResult>
+}
+
+class OrdersController {
+    -_addressService : IAddressService
+    -_orderService : IOrderService
+    +Index() : Task<IActionResult>
+    +Create() : Task<IActionResult>
+    +Confirm(id) : Task<IActionResult>
+}
+
+class AddressesController {
+    -_addressService : IAddressService
+    +Index() : Task<IActionResult>
+    +Create() : IActionResult
+    +Edit(id) : Task<IActionResult>
+    +Delete(id) : Task<IActionResult>
+}
+
+class ProfileController {
+    -_userService : IUserService
+    +Index() : Task<IActionResult>
+    +UpdateContact(model) : Task<IActionResult>
+    +ChangePassword(model) : Task<IActionResult>
+}
+
+class CourierController {
+    -_courierService : ICourierService
+    +Index() : Task<IActionResult>
+    +Accept(orderId) : Task<IActionResult>
+    +Complete(orderId) : Task<IActionResult>
+}
+
+class ManagerController {
+    -_orderService : IOrderService
+    -_inventoryService : IInventoryService
+    -_managerService : IManagerService
+    -_productService : IProductService
+    -_categoryService : ICategoryService
+    -_storeService : IStoreService
+    -_staffService : IStaffService
+    +Index() : Task<IActionResult>
+    +Orders() : Task<IActionResult>
+    +Inventory() : Task<IActionResult>
+    +Deliveries() : Task<IActionResult>
+}
+
+class AdminController {
+    -_categoryService : ICategoryService
+    -_storeService : IStoreService
+    -_staffService : IStaffService
+    +Index() : IActionResult
+    +Categories() : Task<IActionResult>
+    +Stores() : Task<IActionResult>
+    +Staff() : Task<IActionResult>
+}
+
+class CatalogManagementController {
+    -_categoryService : ICategoryService
+    -_productService : IProductService
+    -_reviewService : IReviewService
+    +Products() : Task<IActionResult>
+    +SaveProduct(model) : Task<IActionResult>
+    +DeleteProduct(id) : Task<IActionResult>
+    +Reviews(productId) : Task<IActionResult>
+    +DeleteReview(productId, reviewId) : Task<IActionResult>
+}
+
+' View models
+
+class LoginViewModel
+class RegisterViewModel
+class CatalogIndexViewModel
+class ProductDetailsViewModel
+class CartPageViewModel
+class OrdersIndexViewModel
+class CreateOrderPageViewModel
+class AddressListViewModel
+class ProfilePageViewModel
+class CourierDashboardViewModel
+class ManagerOrdersPageViewModel
+class ManagerInventoryPageViewModel
+class ManagerDeliveryPageViewModel
+class ProductManagementPageViewModel
+class ModerationReviewsPageViewModel
+class AdminCategoriesPageViewModel
+class AdminStoresPageViewModel
+class AdminStaffPageViewModel
+
+' Interfaces
+
+interface IJwtTokenService
+interface IAuthService
+interface IAddressService
+interface ICartService
+interface ICategoryService
+interface ICourierService
+interface IInventoryService
+interface IManagerService
+interface IOrderService
+interface IProductService
+interface IReviewService
+interface IStaffService
+interface IStoreService
+interface IUserService
+
+Program --> JwtTokenService
+Program --> LiveActorClaimsTransformation
+Program --> JwtOptions
+
+JwtTokenService ..> IJwtTokenService
+LiveActorClaimsTransformation --> ActorRoleResolver
+LiveActorClaimsTransformation --> ClaimsPrincipalExtensions
+LiveActorClaimsTransformation --> IStaffService
+
+ActorAwareControllerBase --|> AuthorizedControllerBase
+
+AccountController --|> Controller
+CatalogController --|> Controller
+HomeController --|> Controller
+
+CartController --|> AuthorizedControllerBase
+OrdersController --|> AuthorizedControllerBase
+AddressesController --|> AuthorizedControllerBase
+ProfileController --|> AuthorizedControllerBase
+
+CourierController --|> ActorAwareControllerBase
+ManagerController --|> ActorAwareControllerBase
+AdminController --|> ActorAwareControllerBase
+CatalogManagementController --|> ActorAwareControllerBase
+
+AccountController --> IAuthService
+AccountController --> IJwtTokenService
+AccountController --> IStaffService
+AccountController --> LoginViewModel
+AccountController --> RegisterViewModel
+
+CatalogController --> IProductService
+CatalogController --> IReviewService
+CatalogController --> CatalogIndexViewModel
+CatalogController --> ProductDetailsViewModel
+
+CartController --> ICartService
+CartController --> CartPageViewModel
+
+OrdersController --> IAddressService
+OrdersController --> IOrderService
+OrdersController --> OrdersIndexViewModel
+OrdersController --> CreateOrderPageViewModel
+
+AddressesController --> IAddressService
+AddressesController --> AddressListViewModel
+
+ProfileController --> IUserService
+ProfileController --> ProfilePageViewModel
+
+CourierController --> ICourierService
+CourierController --> CourierDashboardViewModel
+
+ManagerController --> IOrderService
+ManagerController --> IInventoryService
+ManagerController --> IManagerService
+ManagerController --> IProductService
+ManagerController --> ICategoryService
+ManagerController --> IStoreService
+ManagerController --> IStaffService
+ManagerController --> ManagerOrdersPageViewModel
+ManagerController --> ManagerInventoryPageViewModel
+ManagerController --> ManagerDeliveryPageViewModel
+
+AdminController --> ICategoryService
+AdminController --> IStoreService
+AdminController --> IStaffService
+AdminController --> AdminCategoriesPageViewModel
+AdminController --> AdminStoresPageViewModel
+AdminController --> AdminStaffPageViewModel
+
+CatalogManagementController --> ICategoryService
+CatalogManagementController --> IProductService
+CatalogManagementController --> IReviewService
+CatalogManagementController --> ProductManagementPageViewModel
+CatalogManagementController --> ModerationReviewsPageViewModel
+
+@enduml

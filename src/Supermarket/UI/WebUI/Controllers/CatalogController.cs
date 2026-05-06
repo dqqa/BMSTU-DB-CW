@@ -1,0 +1,208 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Supermarket.Domain.Exceptions;
+using Supermarket.Domain.Models;
+using Supermarket.Domain.Services;
+using Supermarket.WebUI.Authentication;
+using Supermarket.WebUI.Models.Catalog;
+
+namespace Supermarket.WebUI.Controllers;
+
+public sealed class CatalogController : Controller
+{
+    private readonly ILogger<CatalogController> _logger;
+    private readonly IProductService _productService;
+    private readonly IReviewService _reviewService;
+
+    public CatalogController(
+        ILogger<CatalogController> logger,
+        IProductService productService,
+        IReviewService reviewService)
+    {
+        _logger = logger;
+        _productService = productService;
+        _reviewService = reviewService;
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Index(string? query, CancellationToken cancellationToken)
+    {
+        var products = string.IsNullOrWhiteSpace(query)
+            ? await _productService.GetProductsAsync(1, 100, cancellationToken)
+            : await _productService.SearchProductsAsync(query.Trim(), 100, cancellationToken);
+
+        var model = new CatalogIndexViewModel
+        {
+            Query = query,
+            Products = products
+                .OrderBy(x => x.Name)
+                .Select(x => new ProductListItemViewModel
+                {
+                    Id = x.Id,
+                    Name = x.Name,
+                    Price = x.Price,
+                    Discount = x.Discount,
+                    FinalPrice = x.EffectivePrice,
+                    Units = x.Units
+                })
+                .ToArray()
+        };
+
+        _logger.LogInformation("Catalog page opened. Query={Query}; ProductCount={Count}", query, model.Products.Count);
+        return View(model);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Details(long id, CancellationToken cancellationToken)
+    {
+        var details = await _reviewService.GetProductDetailsAsync(id, cancellationToken);
+        var currentUserId = User.GetUserId();
+        var ownReview = currentUserId.HasValue
+            ? details.Reviews.FirstOrDefault(x => x.UserId == currentUserId.Value)
+            : null;
+        var model = new ProductDetailsViewModel
+        {
+            ProductId = details.ProductId,
+            Name = details.Name,
+            Units = (await _productService.GetProductByIdAsync(id, cancellationToken)).Units,
+            Price = details.Price,
+            Discount = details.Discount,
+            FinalPrice = details.FinalPrice,
+            AverageRating = details.AverageRating,
+            Reviews = details.Reviews
+                .Select(x => new ProductReviewViewModel
+                {
+                    ReviewId = x.ReviewId,
+                    UserId = x.UserId,
+                    Text = x.Text,
+                    Rating = x.Rating,
+                    CreatedAtUtc = x.CreatedAtUtc
+                })
+                .ToArray(),
+            CanManageOwnReview = currentUserId.HasValue,
+            HasOwnReview = ownReview is not null,
+            ReviewForm = new EditReviewViewModel
+            {
+                ProductId = details.ProductId,
+                Rating = ownReview?.Rating ?? 5,
+                Text = ownReview?.Text ?? string.Empty
+            }
+        };
+
+        _logger.LogInformation("Product details opened. ProductId={ProductId}", id);
+        return View(model);
+    }
+
+    [Authorize]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> CreateReview(
+        [Bind(Prefix = "ReviewForm")] EditReviewViewModel model,
+        CancellationToken cancellationToken)
+    {
+        if (!ModelState.IsValid)
+        {
+            return await ReturnDetailsWithErrorsAsync(model.ProductId, model, cancellationToken);
+        }
+
+        try
+        {
+            await _reviewService.CreateReviewAsync(
+                User.GetUserId()!.Value,
+                new CreateReviewRequest(model.ProductId, model.Rating, model.Text),
+                cancellationToken);
+            TempData["SuccessMessage"] = "Отзыв создан.";
+            return RedirectToAction(nameof(Details), new { id = model.ProductId });
+        }
+        catch (DomainException exception)
+        {
+            _logger.LogWarning(exception, "Create review failed. ProductId={ProductId}", model.ProductId);
+            ModelState.AddModelError(string.Empty, exception.Message);
+            return await ReturnDetailsWithErrorsAsync(model.ProductId, model, cancellationToken);
+        }
+    }
+
+    [Authorize]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> UpdateReview(
+        [Bind(Prefix = "ReviewForm")] EditReviewViewModel model,
+        CancellationToken cancellationToken)
+    {
+        if (!ModelState.IsValid)
+        {
+            return await ReturnDetailsWithErrorsAsync(model.ProductId, model, cancellationToken);
+        }
+
+        try
+        {
+            await _reviewService.UpdateOwnReviewAsync(
+                User.GetUserId()!.Value,
+                new CreateReviewRequest(model.ProductId, model.Rating, model.Text),
+                cancellationToken);
+            TempData["SuccessMessage"] = "Отзыв обновлён.";
+            return RedirectToAction(nameof(Details), new { id = model.ProductId });
+        }
+        catch (DomainException exception)
+        {
+            _logger.LogWarning(exception, "Update review failed. ProductId={ProductId}", model.ProductId);
+            ModelState.AddModelError(string.Empty, exception.Message);
+            return await ReturnDetailsWithErrorsAsync(model.ProductId, model, cancellationToken);
+        }
+    }
+
+    [Authorize]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteReview(long productId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await _reviewService.DeleteOwnReviewAsync(User.GetUserId()!.Value, productId, cancellationToken);
+            TempData["SuccessMessage"] = "Отзыв удалён.";
+        }
+        catch (DomainException exception)
+        {
+            _logger.LogWarning(exception, "Delete review failed. ProductId={ProductId}", productId);
+            TempData["SuccessMessage"] = exception.Message;
+        }
+
+        return RedirectToAction(nameof(Details), new { id = productId });
+    }
+
+    private async Task<IActionResult> ReturnDetailsWithErrorsAsync(
+        long productId,
+        EditReviewViewModel reviewForm,
+        CancellationToken cancellationToken)
+    {
+        var details = await _reviewService.GetProductDetailsAsync(productId, cancellationToken);
+        var currentUserId = User.GetUserId();
+        var ownReview = currentUserId.HasValue
+            ? details.Reviews.FirstOrDefault(x => x.UserId == currentUserId.Value)
+            : null;
+
+        return View("Details", new ProductDetailsViewModel
+        {
+            ProductId = details.ProductId,
+            Name = details.Name,
+            Units = (await _productService.GetProductByIdAsync(productId, cancellationToken)).Units,
+            Price = details.Price,
+            Discount = details.Discount,
+            FinalPrice = details.FinalPrice,
+            AverageRating = details.AverageRating,
+            Reviews = details.Reviews
+                .Select(x => new ProductReviewViewModel
+                {
+                    ReviewId = x.ReviewId,
+                    UserId = x.UserId,
+                    Text = x.Text,
+                    Rating = x.Rating,
+                    CreatedAtUtc = x.CreatedAtUtc
+                })
+                .ToArray(),
+            CanManageOwnReview = currentUserId.HasValue,
+            HasOwnReview = ownReview is not null,
+            ReviewForm = reviewForm
+        });
+    }
+}

@@ -1,0 +1,51 @@
+@model Supermarket.WebUI.Models.Admin.AdminCategoriesPageViewModel
+@{
+    ViewData["Title"] = "Категории";
+}
+
+<section class="catalog-header">
+    <div>
+        <h1>Категории</h1>
+        <p class="muted">Простое управление справочником категорий.</p>
+    </div>
+    <a asp-action="Index" class="button button--ghost">Назад</a>
+</section>
+
+<section class="auth-card auth-card--wide">
+    <h2>Новая категория</h2>
+    <form asp-action="SaveCategory" method="post" class="form-grid">
+        @Html.AntiForgeryToken()
+        <input asp-for="EditForm.Id" type="hidden" />
+        <label asp-for="EditForm.Name"></label>
+        <input asp-for="EditForm.Name" class="input" />
+        <span asp-validation-for="EditForm.Name" class="validation"></span>
+        <div class="form-actions">
+            <button type="submit" class="button button--primary">Сохранить</button>
+        </div>
+    </form>
+</section>
+
+<div class="review-list">
+    @foreach (var item in Model.Items)
+    {
+        <article class="details-card">
+            <div class="review-card__meta">
+                <span>Категория #@item.Id</span>
+            </div>
+            <p>@item.Name</p>
+            <div class="form-actions">
+                <form asp-action="SaveCategory" method="post" class="inline-form inline-form--wide">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="EditForm.Id" value="@item.Id" />
+                    <input type="text" name="EditForm.Name" value="@item.Name" class="input" />
+                    <button type="submit" class="button button--ghost">Переименовать</button>
+                </form>
+                <form asp-action="DeleteCategory" method="post" class="inline-form">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@item.Id" />
+                    <button type="submit" class="button">Удалить</button>
+                </form>
+            </div>
+        </article>
+    }
+</div>

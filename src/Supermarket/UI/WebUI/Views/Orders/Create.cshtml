@@ -1,0 +1,69 @@
+@model Supermarket.WebUI.Models.Orders.CreateOrderPageViewModel
+@{
+    ViewData["Title"] = "Оформление заказа";
+}
+
+<section class="catalog-header">
+    <div>
+        <h1>Оформление заказа</h1>
+        <p class="muted">Выберите магазин, адрес и способ получения.</p>
+    </div>
+    <a asp-action="Index" class="button button--ghost">К списку заказов</a>
+</section>
+
+@if (!Model.HasCartItems)
+{
+    <div class="empty-state">В корзине нет товаров. Сначала добавьте товары в корзину.</div>
+}
+else if (Model.Addresses.Count == 0)
+{
+    <div class="empty-state">
+        Для оформления заказа нужен хотя бы один адрес.
+        <a asp-controller="Addresses" asp-action="Create">Добавить адрес</a>
+    </div>
+}
+else if (Model.Stores.Count == 0)
+{
+    <div class="empty-state">
+        @(string.IsNullOrWhiteSpace(Model.StoreAvailabilityMessage)
+            ? "Нет магазина, который может полностью собрать текущую корзину."
+            : Model.StoreAvailabilityMessage)
+    </div>
+}
+else
+{
+    <section class="auth-card auth-card--wide">
+        <form method="post" class="form-grid">
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly" class="validation"></div>
+
+            <label asp-for="Form.StoreId"></label>
+            <select asp-for="Form.StoreId" class="input">
+                <option value="">Выберите магазин</option>
+                @foreach (var store in Model.Stores)
+                {
+                    <option value="@store.StoreId">#@store.StoreId - @store.Address (≈ @DisplayFormats.FormatMoney(store.EstimatedTotalCost))</option>
+                }
+            </select>
+
+            <label asp-for="Form.AddressId"></label>
+            <select asp-for="Form.AddressId" class="input">
+                <option value="">Выберите адрес</option>
+                @foreach (var address in Model.Addresses)
+                {
+                    <option value="@address.AddressId">@address.DisplayText</option>
+                }
+            </select>
+
+            <label asp-for="Form.DeliveryType"></label>
+            <select asp-for="Form.DeliveryType" class="input">
+                <option value="Courier">Курьер</option>
+                <option value="Pickup">Самовывоз</option>
+            </select>
+
+            <div class="form-actions">
+                <button type="submit" class="button button--primary">Создать заказ</button>
+            </div>
+        </form>
+    </section>
+}

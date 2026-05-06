@@ -1,0 +1,160 @@
+@model Supermarket.WebUI.Models.Admin.AdminStaffPageViewModel
+@{
+    ViewData["Title"] = "Пользователи и сотрудники";
+}
+
+<section class="catalog-header">
+    <div>
+        <h1>Пользователи и сотрудники</h1>
+        <p class="muted">Поиск пользователя по логину и назначение системной/штатной роли.</p>
+    </div>
+    <a asp-action="Index" class="button button--ghost">Назад</a>
+</section>
+
+<section class="auth-card auth-card--wide">
+    <h2>Создать пользователя</h2>
+    <form asp-action="CreateUser" method="post" class="form-grid">
+        @Html.AntiForgeryToken()
+        <div asp-validation-summary="ModelOnly" class="validation"></div>
+
+        <label asp-for="CreateUserForm.FullName"></label>
+        <input asp-for="CreateUserForm.FullName" class="input" />
+        <span asp-validation-for="CreateUserForm.FullName" class="validation"></span>
+
+        <label asp-for="CreateUserForm.Email"></label>
+        <input asp-for="CreateUserForm.Email" class="input" />
+        <span asp-validation-for="CreateUserForm.Email" class="validation"></span>
+
+        <label asp-for="CreateUserForm.Login"></label>
+        <input asp-for="CreateUserForm.Login" class="input" />
+        <span asp-validation-for="CreateUserForm.Login" class="validation"></span>
+
+        <label asp-for="CreateUserForm.Password"></label>
+        <input asp-for="CreateUserForm.Password" class="input" />
+        <span asp-validation-for="CreateUserForm.Password" class="validation"></span>
+
+        <label asp-for="CreateUserForm.ConfirmPassword"></label>
+        <input asp-for="CreateUserForm.ConfirmPassword" class="input" />
+        <span asp-validation-for="CreateUserForm.ConfirmPassword" class="validation"></span>
+
+        <div class="form-actions">
+            <button type="submit" class="button button--primary">Создать пользователя</button>
+        </div>
+    </form>
+</section>
+
+<section class="auth-card auth-card--wide">
+    <form method="get" class="form-grid">
+        <h2>Найти пользователя</h2>
+        <label>Логин пользователя</label>
+        <input type="text" name="login" value="@Model.SearchLogin" class="input" />
+        <div class="form-actions">
+            <button type="submit" class="button button--primary">Найти</button>
+        </div>
+    </form>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
+
+@if (Model.FoundUser is not null)
+{
+    <section class="details-card">
+        <h2>Найденный пользователь</h2>
+        <div class="details-summary">
+            <div><strong>Id:</strong> @Model.FoundUser.UserId</div>
+            <div><strong>ФИО:</strong> @Model.FoundUser.FullName</div>
+            <div><strong>Login:</strong> @Model.FoundUser.Login</div>
+            <div><strong>Email:</strong> @Model.FoundUser.Email</div>
+            <div><strong>Роль:</strong> @Model.FoundUser.Role</div>
+            <div><strong>Телефон:</strong> @(Model.FoundUser.Phone ?? "-")</div>
+        </div>
+
+        <div class="form-actions staff-actions">
+            @foreach (var role in Enum.GetValues<Supermarket.WebUI.Models.Admin.StaffTargetRole>())
+            {
+                <form asp-action="UpdateRole" method="post" class="inline-form">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="UserId" value="@Model.FoundUser.UserId" />
+                    <input type="hidden" name="Login" value="@Model.SearchLogin" />
+                    <input type="hidden" name="ManagersStoreId" value="@Model.SelectedManagersStoreId" />
+                    <input type="hidden" name="TargetRole" value="@role" />
+                    @if (role == Supermarket.WebUI.Models.Admin.StaffTargetRole.Manager)
+                    {
+                        <select name="StoreId" class="input">
+                            @foreach (var store in Model.Stores)
+                            {
+                                <option value="@store.StoreId" selected="@(store.StoreId == (Model.FoundUser.ManagerStoreId ?? Model.SelectedManagersStoreId))">
+                                    #@store.StoreId - @store.Address
+                                </option>
+                            }
+                        </select>
+                    }
+                    <button type="submit" class="button button--ghost">@role</button>
+                </form>
+            }
+        </div>
+    </section>
+}
+
+<section class="page-grid">
+    <article>
+        <h2>Менеджеры магазина</h2>
+        <form method="get" class="inline-form">
+            <input type="hidden" name="login" value="@Model.SearchLogin" />
+            <select name="managersStoreId" class="input">
+                @foreach (var store in Model.Stores)
+                {
+                    <option value="@store.StoreId" selected="@(store.StoreId == Model.SelectedManagersStoreId)">#@store.StoreId - @store.Address</option>
+                }
+            </select>
+            <button type="submit" class="button button--primary">Показать</button>
+        </form>
+
+        @if (Model.Managers.Count == 0)
+        {
+            <div class="empty-state">Менеджеров не найдено.</div>
+        }
+        else
+        {
+            <div class="review-list">
+                @foreach (var manager in Model.Managers)
+                {
+                    <article class="details-card">
+                        <div class="details-summary">
+                            <div><strong>ManagerId:</strong> @manager.ManagerId</div>
+                            <div><strong>UserId:</strong> @manager.UserId</div>
+                            <div><strong>Login:</strong> @manager.Login</div>
+                            <div><strong>StoreId:</strong> @manager.StoreId</div>
+                            <div><strong>Нанят:</strong> @manager.HiredAtUtc.ToLocalTime().ToString("g")</div>
+                        </div>
+                    </article>
+                }
+            </div>
+        }
+    </article>
+
+    <article>
+        <h2>Курьеры</h2>
+        @if (Model.Couriers.Count == 0)
+        {
+            <div class="empty-state">Курьеров не найдено.</div>
+        }
+        else
+        {
+            <div class="review-list">
+                @foreach (var courier in Model.Couriers)
+                {
+                    <article class="details-card">
+                        <div class="details-summary">
+                            <div><strong>CourierId:</strong> @courier.CourierId</div>
+                            <div><strong>UserId:</strong> @courier.UserId</div>
+                            <div><strong>Login:</strong> @courier.Login</div>
+                        </div>
+                    </article>
+                }
+            </div>
+        }
+    </article>
+</section>

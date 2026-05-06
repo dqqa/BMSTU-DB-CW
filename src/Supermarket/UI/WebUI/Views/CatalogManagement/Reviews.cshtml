@@ -1,0 +1,64 @@
+@model Supermarket.WebUI.Models.Management.ModerationReviewsPageViewModel
+@{
+    ViewData["Title"] = "Модерация отзывов";
+}
+
+<section class="catalog-header">
+    <div>
+        <h1>Модерация отзывов</h1>
+        <p class="muted">Поиск отзывов по товару и удаление модератором.</p>
+    </div>
+    <a asp-controller="Catalog" asp-action="Index" class="button button--ghost">Каталог</a>
+</section>
+
+<section class="auth-card auth-card--wide">
+    <form method="get" class="form-grid">
+        <label for="productId">Id товара</label>
+        <input id="productId" name="productId" value="@Model.ProductId" class="input" type="number" min="1" step="1" />
+        <div class="form-actions">
+            <button type="submit" class="button button--primary">Показать отзывы</button>
+        </div>
+    </form>
+</section>
+
+@if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+{
+    <div class="empty-state">@Model.ErrorMessage</div>
+}
+else if (Model.ProductId.HasValue)
+{
+    <section class="catalog-header">
+        <div>
+            <h2>@(Model.ProductName ?? $"Товар #{Model.ProductId}")</h2>
+            <p class="muted">Id товара: @Model.ProductId</p>
+        </div>
+    </section>
+
+    if (Model.Reviews.Count == 0)
+    {
+        <div class="empty-state">У товара пока нет отзывов.</div>
+    }
+    else
+    {
+        <div class="review-list">
+            @foreach (var review in Model.Reviews)
+            {
+                <article class="details-card">
+                    <div class="review-card__meta">
+                        <span>Отзыв #@review.ReviewId</span>
+                        <span>Пользователь #@review.UserId</span>
+                        <span>Оценка @review.Rating/5</span>
+                        <span>@review.CreatedAtUtc.ToLocalTime().ToString("g")</span>
+                    </div>
+                    <p>@review.Text</p>
+                    <form asp-action="DeleteReview" method="post" class="inline-form">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="productId" value="@Model.ProductId" />
+                        <input type="hidden" name="reviewId" value="@review.ReviewId" />
+                        <button type="submit" class="button">Удалить отзыв</button>
+                    </form>
+                </article>
+            }
+        </div>
+    }
+}

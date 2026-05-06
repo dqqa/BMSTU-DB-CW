@@ -1,0 +1,39 @@
+@model Supermarket.WebUI.Models.Addresses.AddressListViewModel
+@{
+    ViewData["Title"] = "Адреса";
+}
+
+<section class="catalog-header">
+    <div>
+        <h1>Адреса доставки</h1>
+        <p class="muted">Список адресов, доступных при оформлении заказа.</p>
+    </div>
+    <a asp-action="Create" class="button button--primary">Добавить адрес</a>
+</section>
+
+@if (Model.Items.Count == 0)
+{
+    <div class="empty-state">Адресов пока нет.</div>
+}
+else
+{
+    <div class="review-list">
+        @foreach (var address in Model.Items)
+        {
+            <article class="details-card">
+                <div class="review-card__meta">
+                    <span>Адрес #@address.Id</span>
+                </div>
+                <p>@address.DisplayText</p>
+                <div class="form-actions">
+                    <a asp-action="Edit" asp-route-id="@address.Id" class="button button--ghost">Изменить</a>
+                    <form asp-action="Delete" method="post" class="inline-form">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@address.Id" />
+                        <button type="submit" class="button">Удалить</button>
+                    </form>
+                </div>
+            </article>
+        }
+    </div>
+}

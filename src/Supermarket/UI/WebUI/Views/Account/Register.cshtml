@@ -1,0 +1,43 @@
+@model Supermarket.WebUI.Models.Account.RegisterViewModel
+@{
+    ViewData["Title"] = "Регистрация";
+}
+
+<section class="auth-card auth-card--wide">
+    <h1>Регистрация</h1>
+    <p class="muted">Новый пользователь получает базовую роль клиента.</p>
+
+    <form method="post" class="form-grid">
+        @Html.AntiForgeryToken()
+        <div asp-validation-summary="ModelOnly" class="validation"></div>
+
+        <label asp-for="FullName"></label>
+        <input asp-for="FullName" class="input" />
+        <span asp-validation-for="FullName" class="validation"></span>
+
+        <label asp-for="Email"></label>
+        <input asp-for="Email" class="input" />
+        <span asp-validation-for="Email" class="validation"></span>
+
+        <label asp-for="Login"></label>
+        <input asp-for="Login" class="input" />
+        <span asp-validation-for="Login" class="validation"></span>
+
+        <label asp-for="Password"></label>
+        <input asp-for="Password" class="input" />
+        <span asp-validation-for="Password" class="validation"></span>
+
+        <label asp-for="ConfirmPassword"></label>
+        <input asp-for="ConfirmPassword" class="input" />
+        <span asp-validation-for="ConfirmPassword" class="validation"></span>
+
+        <div class="form-actions">
+            <button type="submit" class="button button--primary">Зарегистрироваться</button>
+            <a asp-action="Login" class="button button--ghost">У меня уже есть аккаунт</a>
+        </div>
+    </form>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

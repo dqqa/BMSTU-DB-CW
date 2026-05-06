@@ -1,0 +1,61 @@
+@model Supermarket.WebUI.Models.Orders.OrdersIndexViewModel
+@using Supermarket.Domain.Enums
+@{
+    ViewData["Title"] = "Заказы";
+}
+
+<section class="catalog-header">
+    <div>
+        <h1>Мои заказы</h1>
+        <p class="muted">История оформленных заказов и доступное подтверждение pending-заказов.</p>
+    </div>
+    <a asp-action="Create" class="button button--primary">Новый заказ</a>
+</section>
+
+@if (Model.Orders.Count == 0)
+{
+    <div class="empty-state">Заказов пока нет.</div>
+}
+else
+{
+    <div class="review-list">
+        @foreach (var order in Model.Orders)
+        {
+            <article class="details-card">
+                <div class="review-card__meta">
+                    <span>Заказ #@order.OrderId</span>
+                    <span>Статус: @order.Status</span>
+                    <span>Способ: @order.DeliveryType</span>
+                    <span>Создан: @order.CreatedAtUtc.ToLocalTime().ToString("g")</span>
+                    <span>Оплатить до: @order.PayBeforeUtc.ToLocalTime().ToString("g")</span>
+                </div>
+
+                <div class="details-summary">
+                    <div><strong>Магазин:</strong> #@order.StoreId</div>
+                    <div><strong>Адрес:</strong> #@order.AddressId</div>
+                    <div><strong>Сумма:</strong> @DisplayFormats.FormatMoney(order.TotalCost)</div>
+                </div>
+
+                <div class="order-items">
+                    @foreach (var item in order.Items)
+                    {
+                        <div class="order-item-row">
+                            <span>@item.ProductName</span>
+                            <span>@DisplayFormats.FormatQuantity(item.Quantity, item.Units)</span>
+                            <span>@DisplayFormats.FormatMoney(item.TotalPrice)</span>
+                        </div>
+                    }
+                </div>
+
+                @if (string.Equals(order.Status, OrderStatus.Pending.ToString(), StringComparison.Ordinal))
+                {
+                    <form asp-action="Confirm" method="post" class="inline-form">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@order.OrderId" />
+                        <button type="submit" class="button button--primary">Подтвердить заказ</button>
+                    </form>
+                }
+            </article>
+        }
+    </div>
+}

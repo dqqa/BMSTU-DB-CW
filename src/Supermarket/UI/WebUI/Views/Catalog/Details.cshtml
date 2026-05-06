@@ -1,0 +1,88 @@
+@model Supermarket.WebUI.Models.Catalog.ProductDetailsViewModel
+@{
+    ViewData["Title"] = Model.Name;
+}
+
+<section class="details-page">
+    <div class="details-card">
+        <a asp-action="Index" class="link-back">← Назад в каталог</a>
+        <h1>@Model.Name</h1>
+
+        <div class="details-summary">
+            <div><strong>Единица:</strong> @DisplayFormats.NormalizeUnit(Model.Units)</div>
+            <div><strong>Цена:</strong> @DisplayFormats.FormatMoney(Model.Price)</div>
+            <div><strong>Скидка:</strong> @Model.Discount.ToString("F0")%</div>
+            <div><strong>Итоговая цена:</strong> @DisplayFormats.FormatMoney(Model.FinalPrice)</div>
+            <div><strong>Средний рейтинг:</strong> @Model.AverageRating.ToString("F2")</div>
+        </div>
+        @if (User.Identity?.IsAuthenticated == true)
+        {
+            <form asp-controller="Cart" asp-action="Add" method="post" class="details-actions">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="productId" value="@Model.ProductId" />
+                <input type="hidden" name="returnUrl" value="@(Context.Request.Path + Context.Request.QueryString.ToString())" />
+                <input class="input input--small" type="number" min="@DisplayFormats.QuantityMin(Model.Units)" step="@DisplayFormats.QuantityStep(Model.Units)" name="quantity" value="@DisplayFormats.QuantityValue(1, Model.Units)" />
+                <button type="submit" class="button button--primary">Добавить в корзину</button>
+            </form>
+        }
+    </div>
+
+    <section class="reviews-block">
+        <h2>Отзывы</h2>
+        @if (Model.CanManageOwnReview)
+        {
+            <section class="auth-card auth-card--wide review-form-card">
+                <h3>@(Model.HasOwnReview ? "Изменить свой отзыв" : "Оставить отзыв")</h3>
+                <form asp-action="@(Model.HasOwnReview ? "UpdateReview" : "CreateReview")" method="post" class="form-grid">
+                    @Html.AntiForgeryToken()
+                    <input asp-for="ReviewForm.ProductId" type="hidden" />
+                    <div asp-validation-summary="ModelOnly" class="validation"></div>
+
+                    <label asp-for="ReviewForm.Rating"></label>
+                    <input asp-for="ReviewForm.Rating" class="input input--small" type="number" min="1" max="5" step="1" />
+                    <span asp-validation-for="ReviewForm.Rating" class="validation"></span>
+
+                    <label asp-for="ReviewForm.Text"></label>
+                    <textarea asp-for="ReviewForm.Text" class="input textarea"></textarea>
+                    <span asp-validation-for="ReviewForm.Text" class="validation"></span>
+
+                    <div class="form-actions">
+                        <button type="submit" class="button button--primary">@(Model.HasOwnReview ? "Обновить отзыв" : "Сохранить отзыв")</button>
+                    </div>
+                </form>
+                @if (Model.HasOwnReview)
+                {
+                    <form asp-action="DeleteReview" method="post" class="inline-form">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="productId" value="@Model.ProductId" />
+                        <button type="submit" class="button">Удалить отзыв</button>
+                    </form>
+                }
+            </section>
+        }
+        @if (Model.Reviews.Count == 0)
+        {
+            <div class="empty-state">У товара пока нет отзывов.</div>
+        }
+        else
+        {
+            <div class="review-list">
+                @foreach (var review in Model.Reviews)
+                {
+                    <article class="review-card">
+                        <div class="review-card__meta">
+                            <span>Пользователь #@review.UserId</span>
+                            <span>Оценка: @review.Rating/5</span>
+                            <span>@review.CreatedAtUtc.ToLocalTime().ToString("g")</span>
+                        </div>
+                        <p>@review.Text</p>
+                    </article>
+                }
+            </div>
+        }
+    </section>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

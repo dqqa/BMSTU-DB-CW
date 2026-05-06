@@ -1,0 +1,31 @@
+@model Supermarket.WebUI.Models.Account.LoginViewModel
+@{
+    ViewData["Title"] = "Вход";
+}
+
+<section class="auth-card">
+    <h1>Вход</h1>
+    <p class="muted">Войдите в систему, чтобы продолжить работу с заказами и профилем.</p>
+
+    <form method="post" class="form-grid">
+        @Html.AntiForgeryToken()
+        <div asp-validation-summary="ModelOnly" class="validation"></div>
+
+        <label asp-for="Email"></label>
+        <input asp-for="Email" class="input" />
+        <span asp-validation-for="Email" class="validation"></span>
+
+        <label asp-for="Password"></label>
+        <input asp-for="Password" class="input" />
+        <span asp-validation-for="Password" class="validation"></span>
+
+        <div class="form-actions">
+            <button type="submit" class="button button--primary">Войти</button>
+            <a asp-action="Register" class="button button--ghost">Создать аккаунт</a>
+        </div>
+    </form>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

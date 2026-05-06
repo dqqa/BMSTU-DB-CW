@@ -1,0 +1,67 @@
+@model Supermarket.WebUI.Models.Profile.ProfilePageViewModel
+@{
+    ViewData["Title"] = "Профиль";
+}
+
+<section class="page-grid">
+    <article class="details-card">
+        <h1>Профиль</h1>
+        <div class="details-summary">
+            <div><strong>Id:</strong> @Model.UserId</div>
+            <div><strong>Логин:</strong> @Model.Login</div>
+            <div><strong>Роль:</strong> @Model.Role</div>
+            <div><strong>ФИО:</strong> @Model.FullName</div>
+            <div><strong>Email:</strong> @Model.Email</div>
+            <div><strong>Телефон:</strong> @(string.IsNullOrWhiteSpace(Model.Phone) ? "-" : Model.Phone)</div>
+        </div>
+    </article>
+
+    <article class="auth-card auth-card--wide">
+        <h2>Контактные данные</h2>
+        <form asp-action="UpdateContact" method="post" class="form-grid">
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly" class="validation"></div>
+            <label asp-for="Contact.FullName"></label>
+            <input asp-for="Contact.FullName" class="input" />
+            <span asp-validation-for="Contact.FullName" class="validation"></span>
+
+            <label asp-for="Contact.Email"></label>
+            <input asp-for="Contact.Email" class="input" />
+            <span asp-validation-for="Contact.Email" class="validation"></span>
+
+            <label asp-for="Contact.Phone"></label>
+            <input asp-for="Contact.Phone" class="input" />
+            <span asp-validation-for="Contact.Phone" class="validation"></span>
+
+            <div class="form-actions">
+                <button type="submit" class="button button--primary">Сохранить</button>
+            </div>
+        </form>
+    </article>
+
+    <article class="auth-card auth-card--wide">
+        <h2>Смена пароля</h2>
+        <form asp-action="ChangePassword" method="post" class="form-grid">
+            @Html.AntiForgeryToken()
+            <label asp-for="Password.CurrentPassword"></label>
+            <input asp-for="Password.CurrentPassword" class="input" />
+            <span asp-validation-for="Password.CurrentPassword" class="validation"></span>
+
+            <label asp-for="Password.NewPassword"></label>
+            <input asp-for="Password.NewPassword" class="input" />
+            <span asp-validation-for="Password.NewPassword" class="validation"></span>
+
+            <label asp-for="Password.ConfirmPassword"></label>
+            <input asp-for="Password.ConfirmPassword" class="input" />
+            <span asp-validation-for="Password.ConfirmPassword" class="validation"></span>
+
+            <div class="form-actions">
+                <button type="submit" class="button button--primary">Изменить пароль</button>
+            </div>
+        </form>
+    </article>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

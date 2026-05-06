@@ -79,6 +79,10 @@ public sealed class OrderServiceTests
             addresses:
             [
                 new Address { Id = 10, UserId = 7, City = "Москва", Street = "Ленина", House = "1", PostalCode = "101000" }
+            ],
+            cartItems:
+            [
+                new CartItem { CartId = 1, ProductId = 1, Quantity = 2 }
             ]);
 
         var order = await service.CreateOrderAsync(new CreateOrderRequest(7, 1, 10, DeliveryType.Courier));
@@ -257,6 +261,10 @@ public sealed class OrderServiceTests
                     Items = [new CartItem { ProductId = 1, Quantity = 1 }]
                 }
             ]),
+            new InMemoryCartItemRepository(
+            [
+                new CartItem { CartId = 1, ProductId = 1, Quantity = 1 }
+            ]),
             new InMemoryStoreProductRepository([new StoreProduct { StoreId = 1, ProductId = 1, Quantity = 5 }]),
             new InMemoryProductRepository([new Product { Id = 1, Name = "Молоко", Price = 100m }]),
             new InMemoryStoreRepository([new Store { Id = 1, Address = "Store 1" }]),
@@ -355,6 +363,39 @@ public sealed class OrderServiceTests
         Assert.Equal(1, order.StoreId);
     }
 
+    [Fact]
+    public async Task CreateOrderAsync_UsesCartItemsRepository_WhenCartAggregateItemsAreStale()
+    {
+        var cartRepository = new InMemoryCartRepository(
+        [
+            new Cart
+            {
+                Id = 1,
+                UserId = 7,
+                CreatedAtUtc = new DateTime(2026, 4, 27, 10, 0, 0, DateTimeKind.Utc),
+                Items = []
+            }
+        ]);
+
+        var service = CreateOrderService(
+            cartRepository,
+            new InMemoryCartItemRepository(
+            [
+                new CartItem { CartId = 1, ProductId = 1, Quantity = 2 }
+            ]),
+            new InMemoryStoreProductRepository([new StoreProduct { StoreId = 1, ProductId = 1, Quantity = 5 }]),
+            new InMemoryProductRepository([new Product { Id = 1, Name = "Молоко", Price = 100m, Discount = 0m }]),
+            new InMemoryStoreRepository([new Store { Id = 1, Address = "Store 1" }]),
+            new InMemoryAddressRepository([new Address { Id = 10, UserId = 7, City = "Москва", Street = "Ленина", House = "1", PostalCode = "101000" }]),
+            new InMemoryOrderItemRepository(),
+            new InMemoryOrderRepository(),
+            new FakeClock { UtcNow = new DateTime(2026, 4, 27, 10, 0, 0, DateTimeKind.Utc) });
+
+        var order = await service.CreateOrderAsync(new CreateOrderRequest(7, 1, 10, DeliveryType.Courier));
+
+        Assert.Equal(200m, order.TotalCost);
+    }
+
     private static OrderService CreateOrderService(
         Cart cart,
         IEnumerable<Product> products,
@@ -362,8 +403,18 @@ public sealed class OrderServiceTests
         IEnumerable<StoreProduct> storeProducts,
         IEnumerable<Address>? addresses = null)
     {
+        var cartItems = cart.Items
+            .Select(item => new CartItem
+            {
+                CartId = cart.Id,
+                ProductId = item.ProductId,
+                Quantity = item.Quantity
+            })
+            .ToArray();
+
         return CreateOrderService(
             new InMemoryCartRepository([cart]),
+            new InMemoryCartItemRepository(cartItems),
             new InMemoryStoreProductRepository(storeProducts),
             new InMemoryProductRepository(products),
             new InMemoryStoreRepository(stores),
@@ -378,10 +429,12 @@ public sealed class OrderServiceTests
         InMemoryStoreProductRepository inventoryRepository,
         IEnumerable<Product> products,
         IEnumerable<Store> stores,
-        IEnumerable<Address> addresses)
+        IEnumerable<Address> addresses,
+        IEnumerable<CartItem>? cartItems = null)
     {
         return CreateOrderService(
             cartRepository,
+            new InMemoryCartItemRepository(cartItems),
             inventoryRepository,
             new InMemoryProductRepository(products),
             new InMemoryStoreRepository(stores),
@@ -402,8 +455,34 @@ public sealed class OrderServiceTests
         FakeClock clock,
         FakeOrderSettings? orderSettings = null)
     {
+        return CreateOrderService(
+            cartRepository,
+            new InMemoryCartItemRepository(),
+            inventoryRepository,
+            productRepository,
+            storeRepository,
+            addressRepository,
+            orderItemRepository,
+            orderRepository,
+            clock,
+            orderSettings);
+    }
+
+    private static OrderService CreateOrderService(
+        InMemoryCartRepository cartRepository,
+        InMemoryCartItemRepository cartItemRepository,
+        InMemoryStoreProductRepository inventoryRepository,
+        InMemoryProductRepository productRepository,
+        InMemoryStoreRepository storeRepository,
+        InMemoryAddressRepository addressRepository,
+        InMemoryOrderItemRepository orderItemRepository,
+        InMemoryOrderRepository orderRepository,
+        FakeClock clock,
+        FakeOrderSettings? orderSettings = null)
+    {
         return new OrderService(
             addressRepository,
+            cartItemRepository,
             cartRepository,
             clock,
             orderSettings ?? new FakeOrderSettings(),

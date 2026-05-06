@@ -10,6 +10,7 @@ namespace Supermarket.Domain.Services;
 public sealed class OrderService : IOrderService
 {
     private readonly IAddressRepository _addressRepository;
+    private readonly ICartItemRepository _cartItemRepository;
     private readonly ICartRepository _cartRepository;
     private readonly IClock _clock;
     private readonly IOrderSettings _orderSettings;
@@ -22,6 +23,7 @@ public sealed class OrderService : IOrderService
 
     public OrderService(
         IAddressRepository addressRepository,
+        ICartItemRepository cartItemRepository,
         ICartRepository cartRepository,
         IClock clock,
         IOrderSettings orderSettings,
@@ -33,6 +35,7 @@ public sealed class OrderService : IOrderService
         ITransactionManager transactionManager)
     {
         _addressRepository = addressRepository;
+        _cartItemRepository = cartItemRepository;
         _cartRepository = cartRepository;
         _clock = clock;
         _orderSettings = orderSettings;
@@ -226,6 +229,8 @@ public sealed class OrderService : IOrderService
     {
         var cart = await _cartRepository.GetByUserIdAsync(userId, cancellationToken)
             ?? throw new ValidationException("Корзина пользователя не найдена.");
+
+        cart.Items = (await _cartItemRepository.GetByCartIdAsync(cart.Id, cancellationToken)).ToList();
 
         if (cart.Items.Count == 0)
         {

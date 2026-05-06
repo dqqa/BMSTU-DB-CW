@@ -1,0 +1,61 @@
+@model Supermarket.WebUI.Models.Management.ManagerOrdersPageViewModel
+@using Supermarket.Domain.Enums
+@{
+    ViewData["Title"] = "Заказы магазина";
+}
+
+<section class="catalog-header">
+    <div>
+        <h1>Заказы магазина</h1>
+        <p class="muted">Магазин #@Model.StoreId.</p>
+    </div>
+    <a asp-action="Index" class="button button--ghost">Назад</a>
+</section>
+
+@if (Model.Orders.Count == 0)
+{
+    <div class="empty-state">Заказов пока нет.</div>
+}
+else
+{
+    <div class="review-list">
+        @foreach (var order in Model.Orders)
+        {
+            <article class="details-card">
+                <div class="review-card__meta">
+                    <span>Заказ #@order.OrderId</span>
+                    <span>Пользователь #@order.UserId</span>
+                    <span>@order.Status</span>
+                    <span>@order.DeliveryType</span>
+                    <span>@order.CreatedAtUtc.ToLocalTime().ToString("g")</span>
+                </div>
+
+                <div class="details-summary">
+                    <div><strong>Адрес доставки:</strong> #@order.AddressId</div>
+                    <div><strong>Оплатить до:</strong> @order.PayBeforeUtc.ToLocalTime().ToString("g")</div>
+                    <div><strong>Сумма:</strong> @DisplayFormats.FormatMoney(order.TotalCost)</div>
+                </div>
+
+                <div class="order-items">
+                    @foreach (var item in order.Items)
+                    {
+                        <div class="order-item-row">
+                            <span>@item.ProductName</span>
+                            <span>@DisplayFormats.FormatQuantity(item.Quantity, item.Units)</span>
+                            <span>@DisplayFormats.FormatMoney(item.TotalPrice)</span>
+                        </div>
+                    }
+                </div>
+
+                @if (string.Equals(order.Status, OrderStatus.Confirmed.ToString(), StringComparison.Ordinal))
+                {
+                    <form asp-action="StartPreparing" method="post" class="inline-form">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="orderId" value="@order.OrderId" />
+                        <button type="submit" class="button button--primary">Начать сборку</button>
+                    </form>
+                }
+            </article>
+        }
+    </div>
+}

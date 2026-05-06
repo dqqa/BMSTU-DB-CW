@@ -1,0 +1,62 @@
+@{
+    ViewData["Title"] = "Администрирование";
+}
+
+<section class="catalog-header">
+    <div>
+        <h1>Администрирование</h1>
+        <p class="muted">Управление справочниками, магазинами и ролями пользователей.</p>
+    </div>
+</section>
+
+<div class="catalog-grid">
+    <article class="product-card">
+        <div class="product-card__body">
+            <h2>Категории</h2>
+            <p class="muted">Создание, переименование и удаление категорий.</p>
+        </div>
+        <div class="product-card__footer">
+            <a asp-action="Categories" class="button button--primary">Открыть</a>
+        </div>
+    </article>
+
+    <article class="product-card">
+        <div class="product-card__body">
+            <h2>Магазины</h2>
+            <p class="muted">Поддержка списка магазинов, адресов и телефонов.</p>
+        </div>
+        <div class="product-card__footer">
+            <a asp-action="Stores" class="button button--primary">Открыть</a>
+        </div>
+    </article>
+
+    <article class="product-card">
+        <div class="product-card__body">
+            <h2>Пользователи и сотрудники</h2>
+            <p class="muted">Поиск по логину и назначение ролей.</p>
+        </div>
+        <div class="product-card__footer">
+            <a asp-action="Staff" class="button button--primary">Открыть</a>
+        </div>
+    </article>
+
+    <article class="product-card">
+        <div class="product-card__body">
+            <h2>Каталог товаров</h2>
+            <p class="muted">Управление товарами, ценами, скидками и единицами измерения.</p>
+        </div>
+        <div class="product-card__footer">
+            <a asp-controller="CatalogManagement" asp-action="Products" class="button button--primary">Открыть</a>
+        </div>
+    </article>
+
+    <article class="product-card">
+        <div class="product-card__body">
+            <h2>Модерация отзывов</h2>
+            <p class="muted">Просмотр отзывов по товару и удаление нарушений.</p>
+        </div>
+        <div class="product-card__footer">
+            <a asp-controller="CatalogManagement" asp-action="Reviews" class="button button--primary">Открыть</a>
+        </div>
+    </article>
+</div>

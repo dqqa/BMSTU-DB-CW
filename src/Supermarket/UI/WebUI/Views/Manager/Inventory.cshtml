@@ -1,0 +1,70 @@
+@model Supermarket.WebUI.Models.Management.ManagerInventoryPageViewModel
+@{
+    ViewData["Title"] = "Остатки магазина";
+}
+
+<section class="catalog-header">
+    <div>
+        <h1>Остатки магазина</h1>
+        <p class="muted">Магазин #@Model.StoreId.</p>
+    </div>
+    <a asp-action="Index" class="button button--ghost">Назад</a>
+</section>
+
+<section class="auth-card auth-card--wide">
+    <h2>Добавить или обновить позицию</h2>
+    <form asp-action="SaveInventory" method="post" class="form-grid">
+        @Html.AntiForgeryToken()
+        <div asp-validation-summary="ModelOnly" class="validation"></div>
+
+        <label asp-for="EditForm.ProductId"></label>
+        <select asp-for="EditForm.ProductId" class="input" data-unit-select="inventory-product">
+            <option value="0">Выберите товар</option>
+            @foreach (var product in Model.CatalogProducts)
+            {
+                <option value="@product.Id" data-unit="@DisplayFormats.NormalizeUnit(product.Units)">@product.Name (@product.CategoryName, @DisplayFormats.NormalizeUnit(product.Units))</option>
+            }
+        </select>
+        <span asp-validation-for="EditForm.ProductId" class="validation"></span>
+
+        <label asp-for="EditForm.Quantity"></label>
+        <input asp-for="EditForm.Quantity" class="input" type="number" min="1" step="1" data-quantity-input="inventory-product" />
+        <span asp-validation-for="EditForm.Quantity" class="validation"></span>
+
+        <div class="form-actions">
+            <button type="submit" class="button button--primary">Сохранить остаток</button>
+        </div>
+    </form>
+</section>
+
+@if (Model.InventoryItems.Count == 0)
+{
+    <div class="empty-state">Остатков пока нет.</div>
+}
+else
+{
+    <div class="review-list">
+        @foreach (var item in Model.InventoryItems)
+        {
+            <article class="details-card">
+                <div class="review-card__meta">
+                    <span>Товар #@item.ProductId</span>
+                    <span>@item.CategoryName</span>
+                </div>
+                <div class="details-summary">
+                    <div><strong>Название:</strong> @item.ProductName</div>
+                    <div><strong>Количество:</strong> @DisplayFormats.FormatQuantity(item.Quantity, item.Units)</div>
+                </div>
+                <form asp-action="DeleteInventory" method="post" class="inline-form">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="productId" value="@item.ProductId" />
+                    <button type="submit" class="button">Удалить позицию</button>
+                </form>
+            </article>
+        }
+    </div>
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

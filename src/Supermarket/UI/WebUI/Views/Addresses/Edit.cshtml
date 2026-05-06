@@ -1,0 +1,43 @@
+@model Supermarket.WebUI.Models.Addresses.AddressEditViewModel
+@{
+    ViewData["Title"] = Model.Id == 0 ? "Новый адрес" : "Редактирование адреса";
+}
+
+<section class="auth-card auth-card--wide">
+    <h1>@ViewData["Title"]</h1>
+
+    <form method="post" class="form-grid">
+        @Html.AntiForgeryToken()
+        <input asp-for="Id" type="hidden" />
+        <div asp-validation-summary="ModelOnly" class="validation"></div>
+
+        <label asp-for="City"></label>
+        <input asp-for="City" class="input" />
+        <span asp-validation-for="City" class="validation"></span>
+
+        <label asp-for="Street"></label>
+        <input asp-for="Street" class="input" />
+        <span asp-validation-for="Street" class="validation"></span>
+
+        <label asp-for="House"></label>
+        <input asp-for="House" class="input" />
+        <span asp-validation-for="House" class="validation"></span>
+
+        <label asp-for="Apartment"></label>
+        <input asp-for="Apartment" class="input" />
+        <span asp-validation-for="Apartment" class="validation"></span>
+
+        <label asp-for="PostalCode"></label>
+        <input asp-for="PostalCode" class="input" />
+        <span asp-validation-for="PostalCode" class="validation"></span>
+
+        <div class="form-actions">
+            <button type="submit" class="button button--primary">Сохранить</button>
+            <a asp-action="Index" class="button button--ghost">Назад</a>
+        </div>
+    </form>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
