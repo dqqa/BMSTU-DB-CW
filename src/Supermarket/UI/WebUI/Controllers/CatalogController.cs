@@ -10,6 +10,7 @@ namespace Supermarket.WebUI.Controllers;
 
 public sealed class CatalogController : Controller
 {
+    private const int CatalogPageSize = 24;
     private readonly ILogger<CatalogController> _logger;
     private readonly IProductService _productService;
     private readonly IReviewService _reviewService;
@@ -28,17 +29,30 @@ public sealed class CatalogController : Controller
     }
 
     [HttpGet]
-    public async Task<IActionResult> Index(string? query, CancellationToken cancellationToken)
+    public async Task<IActionResult> Index(string? query, int page = 1, CancellationToken cancellationToken = default)
     {
+        if (page <= 0)
+        {
+            page = 1;
+        }
+
         var products = string.IsNullOrWhiteSpace(query)
-            ? await _productService.GetProductsAsync(1, 100, cancellationToken)
-            : await _productService.SearchProductsAsync(query.Trim(), 100, cancellationToken);
+            ? await _productService.GetProductsAsync(page, CatalogPageSize + 1, cancellationToken)
+            : await _productService.SearchProductsAsync(query.Trim(), page, CatalogPageSize + 1, cancellationToken);
+
+        var hasNextPage = products.Count > CatalogPageSize;
+        var visibleProducts = products
+            .Take(CatalogPageSize)
+            .OrderBy(x => x.Name)
+            .ToArray();
 
         var model = new CatalogIndexViewModel
         {
             Query = query,
-            Products = products
-                .OrderBy(x => x.Name)
+            Page = page,
+            PageSize = CatalogPageSize,
+            HasNextPage = hasNextPage,
+            Products = visibleProducts
                 .Select(x => new ProductListItemViewModel
                 {
                     Id = x.Id,
@@ -51,7 +65,12 @@ public sealed class CatalogController : Controller
                 .ToArray()
         };
 
-        _logger.LogInformation("Catalog page opened. Query={Query}; ProductCount={Count}", query, model.Products.Count);
+        _logger.LogInformation(
+            "Catalog page opened. Query={Query}; Page={Page}; ProductCount={Count}; HasNextPage={HasNextPage}",
+            query,
+            page,
+            model.Products.Count,
+            model.HasNextPage);
         return View(model);
     }
 

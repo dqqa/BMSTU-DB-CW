@@ -25,11 +25,11 @@
         <article class="product-card">
             <div class="product-card__body">
                 <h2>@product.Name</h2>
-                <div class="product-meta">Единица: @DisplayFormats.NormalizeUnit(product.Units)</div>
+                @* <div class="product-meta">Единица: @DisplayFormats.NormalizeUnit(product.Units)</div> *@
                 @if (product.Discount > 0)
                 {
                     <div class="price-block">
-                        <span class="price-old">@DisplayFormats.FormatMoney(product.Price)</span>
+                        <span class="price-old">@DisplayFormats.FormatMoney(product.Price) / @DisplayFormats.NormalizeUnit(product.Units)</span>
                         <span class="price-new">@DisplayFormats.FormatMoney(product.FinalPrice)</span>
                         <span class="badge">-@product.Discount.ToString("F0")%</span>
                     </div>
@@ -37,7 +37,7 @@
                 else
                 {
                     <div class="price-block">
-                        <span class="price-new">@DisplayFormats.FormatMoney(product.Price)</span>
+                        <span class="price-new">@DisplayFormats.FormatMoney(product.Price) / @DisplayFormats.NormalizeUnit(product.Units)</span>
                     </div>
                 }
             </div>
@@ -61,4 +61,36 @@
 @if (Model.Products.Count == 0)
 {
     <div class="empty-state">По вашему запросу ничего не найдено.</div>
+}
+else
+{
+    <nav class="pager" aria-label="Пагинация каталога">
+        @if (Model.HasPreviousPage)
+        {
+            <a
+                asp-action="Index"
+                asp-route-query="@Model.Query"
+                asp-route-page="@(Model.Page - 1)"
+                class="button button--ghost">Назад</a>
+        }
+        else
+        {
+            <span class="button button--ghost button--disabled" aria-disabled="true">Назад</span>
+        }
+
+        <span class="pager__meta">Страница @Model.Page</span>
+
+        @if (Model.HasNextPage)
+        {
+            <a
+                asp-action="Index"
+                asp-route-query="@Model.Query"
+                asp-route-page="@(Model.Page + 1)"
+                class="button button--ghost">Дальше</a>
+        }
+        else
+        {
+            <span class="button button--ghost button--disabled" aria-disabled="true">Дальше</span>
+        }
+    </nav>
 }

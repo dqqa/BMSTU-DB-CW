@@ -169,6 +169,27 @@ a {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
   gap: 18px;
+  margin-bottom: 28px;
+}
+
+.pager {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+  clear: both;
+}
+
+.pager__meta {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.button--disabled {
+  pointer-events: none;
+  opacity: 0.6;
 }
 
 .product-card {

@@ -73,6 +73,29 @@ public sealed class ProductService : IProductService
             .ToArray();
     }
 
+    public async Task<IReadOnlyCollection<Product>> SearchProductsAsync(
+        string query,
+        int page,
+        int pageSize,
+        CancellationToken cancellationToken = default)
+    {
+        var normalizedQuery = query.Trim();
+        if (string.IsNullOrWhiteSpace(normalizedQuery))
+        {
+            throw new ValidationException("Поисковый запрос не должен быть пустым.");
+        }
+
+        ValidatePage(page, pageSize);
+
+        var products = await _productRepository.GetProductsAsync(cancellationToken);
+        return products
+            .Where(x => x.Name.Contains(normalizedQuery, StringComparison.OrdinalIgnoreCase))
+            .OrderBy(x => x.Name)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .ToArray();
+    }
+
     public async Task<Product> CreateProductAsync(Product product, CancellationToken cancellationToken = default)
     {
         await ValidateProductAsync(product, cancellationToken);

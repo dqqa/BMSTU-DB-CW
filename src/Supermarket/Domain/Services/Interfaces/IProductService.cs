@@ -16,6 +16,12 @@ public interface IProductService
 
     Task<IReadOnlyCollection<Product>> SearchProductsAsync(string query, int limit, CancellationToken cancellationToken = default);
 
+    Task<IReadOnlyCollection<Product>> SearchProductsAsync(
+        string query,
+        int page,
+        int pageSize,
+        CancellationToken cancellationToken = default);
+
     Task<Product> CreateProductAsync(Product product, CancellationToken cancellationToken = default);
 
     Task<Product> UpdateProductAsync(Product product, CancellationToken cancellationToken = default);
