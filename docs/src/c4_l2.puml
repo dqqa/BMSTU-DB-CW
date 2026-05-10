@@ -14,14 +14,17 @@ Person(dev, "Разработчик", "Тестирует систему чер�
 
 System_Boundary(supermarket, "Supermarket") {
     Container(tech_ui, "Технологический UI", "C# (.NET 10 Console)", "Консольное приложение для системного тестирования. Меню по ролям, навигация по всем use case.")
-    Container(web_app, "Веб-приложение", "C# (.NET 10 ASP.NET)", "MPA монолитный бэкенд. Обработка HTTP-запросов, бизнес-логика заказов и оплаты, аутентификация пользователей.")
-    ContainerDb(db, "База данных", "PostgreSQL", "Хранение постоянных данных: пользователи, заказы, история, структура магазинов, сотрудники.")
+    Container(web_app, "Веб-приложение", "C# (.NET 10 ASP.NET Core MVC)", "MPA монолитный бэкенд. Обработка HTTP-запросов, бизнес-логика заказов и оплаты, аутентификация пользователей.")
+    ContainerDb(postgres_db, "База данных", "PostgreSQL", "Основное реляционное хранилище постоянных данных.")
+    ContainerDb(file_storage, "Файловое хранилище", "JSON files", "Альтернативное постоянное хранилище.")
     ContainerDb(cache, "Кеш", "Redis", "Хранение часто запрашиваемых данных: каталог товаров, отзывы, временные корзины пользователей.")
 
-    Rel(web_app, db, "Читает и записывает данные", "Npgsql / SQL")
+    Rel(web_app, postgres_db, "Читает и записывает данные", "Npgsql / SQL")
+    Rel(web_app, file_storage, "Читает и записывает данные", "JSON / File I/O")
     Rel(web_app, cache, "Читает и записывает кеш", "Redis Protocol")
 
-    Rel(tech_ui, db, "Читает и записывает данные", "Npgsql / SQL")
+    Rel(tech_ui, postgres_db, "Читает и записывает данные", "Npgsql / SQL")
+    Rel(tech_ui, file_storage, "Читает и записывает данные", "JSON / File I/O")
     Rel(tech_ui, cache, "Читает и записывает кеш", "Redis Protocol")
 }
 

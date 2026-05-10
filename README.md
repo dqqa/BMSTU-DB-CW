@@ -108,15 +108,15 @@
 - Бэкенд: ASP.NET Core (C#)
 - ORM и доступ к данным: Entity Framework Core + Repository pattern
 - GUI: ASP.NET Core MVC + Razor Views + HTML/CSS/JS
-- СУБД: PostgreSQL
+- Постоянное хранилище: PostgreSQL или JSON-файлы
 - Инфраструктура данных и тестов: PostgreSQL + Redis в Docker Compose
 - Дополнительный технологический интерфейс: отдельное консольное приложение для системного тестирования use case.
 
-# Инициализация администратора
-- Первоначальный администратор создается отдельным SQL-скриптом `sql/seed_admin.sql`.
-- Применение к основной БД: `make db-seed-admin`.
-- Применение к тестовой БД: `make db-test-seed-admin`.
-- Дефолтные учетные данные: `admin@supermarket.local / StrongPass1`.
+# Конфигурация хранилища
+
+Переключение типа постоянного хранилища выполняется через секцию `DataAccess` в `appsettings.json`.
+- Режим `Postgres` использует СУБД.
+- Режим `FileSystem` использует JSON-файл.
 
 # Нотация C4
 

@@ -7,6 +7,7 @@ using Supermarket.Domain.Repositories;
 using Supermarket.Domain.Services;
 using Supermarket.Infrastructure.Configuration;
 using Supermarket.Infrastructure.DataAccess;
+using Supermarket.Infrastructure.DataAccess.FileSystem;
 using Supermarket.Infrastructure.DataAccess.Repositories;
 using Supermarket.Infrastructure.DataAccess.Services;
 using Supermarket.Infrastructure.Services;
@@ -54,12 +55,23 @@ public static class SupermarketServiceCollectionExtensions
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
 
-        var postgresConnectionString = configuration.GetConnectionString("Postgres")
-            ?? throw new InvalidOperationException("ConnectionStrings:Postgres is not configured.");
+        var dataAccessSection = configuration.GetSection(DataAccessOptions.SectionName);
+        var provider = string.IsNullOrWhiteSpace(dataAccessSection["Provider"])
+            ? "Postgres"
+            : dataAccessSection["Provider"]!.Trim();
+        var fileSystemDataPath = dataAccessSection["FileSystem:DataPath"];
+
+        services.Configure<DataAccessOptions>(options =>
+        {
+            options.Provider = provider;
+            if (!string.IsNullOrWhiteSpace(fileSystemDataPath))
+            {
+                options.FileSystem.DataPath = fileSystemDataPath;
+            }
+        });
+
         var redisConnectionString = configuration.GetConnectionString("Redis")
             ?? throw new InvalidOperationException("ConnectionStrings:Redis is not configured.");
-
-        services.AddDbContext<SupermarketDbContext>(options => options.UseNpgsql(postgresConnectionString));
 
         services.AddSingleton<IConnectionMultiplexer>(_ =>
         {
@@ -72,7 +84,6 @@ public static class SupermarketServiceCollectionExtensions
 
         services.AddScoped<IClock, SystemClock>();
         services.AddScoped<IPasswordHasher, Pbkdf2PasswordHasher>();
-        services.AddScoped<ITransactionManager, EfTransactionManager>();
         services.AddSingleton<IOrderSettings>(_ =>
         {
             var section = configuration.GetSection(OrderSettingsOptions.SectionName);
@@ -85,6 +96,32 @@ public static class SupermarketServiceCollectionExtensions
             });
         });
         services.AddScoped<ICacheRepository, RedisCacheRepository>();
+
+        if (provider.Equals("FileSystem", StringComparison.OrdinalIgnoreCase))
+        {
+            services.AddSupermarketFileSystemDataAccess();
+        }
+        else if (provider.Equals("Postgres", StringComparison.OrdinalIgnoreCase))
+        {
+            var postgresConnectionString = configuration.GetConnectionString("Postgres")
+                ?? throw new InvalidOperationException("ConnectionStrings:Postgres is not configured.");
+
+            services.AddDbContext<SupermarketDbContext>(options => options.UseNpgsql(postgresConnectionString));
+            services.AddSupermarketPostgresDataAccess();
+        }
+        else
+        {
+            throw new InvalidOperationException(
+                $"Неподдерживаемый провайдер DataAccess: '{provider}'. Ожидается Postgres или FileSystem.");
+        }
+
+        return services;
+    }
+
+    private static IServiceCollection AddSupermarketPostgresDataAccess(this IServiceCollection services)
+    {
+        services.AddScoped<IDataAccessInitializer, EfDataAccessInitializer>();
+        services.AddScoped<ITransactionManager, EfTransactionManager>();
 
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IAddressRepository, AddressRepository>();
@@ -123,6 +160,54 @@ public static class SupermarketServiceCollectionExtensions
         services.AddScoped<ICartRepository>(serviceProvider =>
             new CachedCartRepository(
                 serviceProvider.GetRequiredService<CartRepository>(),
+                serviceProvider.GetRequiredService<ICacheRepository>()));
+
+        return services;
+    }
+
+    private static IServiceCollection AddSupermarketFileSystemDataAccess(this IServiceCollection services)
+    {
+        services.AddSingleton<FileDatabaseStore>();
+        services.AddScoped<IDataAccessInitializer, FileDataAccessInitializer>();
+        services.AddScoped<ITransactionManager, FileTransactionManager>();
+
+        services.AddScoped<IUserRepository, FileUserRepository>();
+        services.AddScoped<IAddressRepository, FileAddressRepository>();
+        services.AddScoped<IStoreRepository, FileStoreRepository>();
+        services.AddScoped<ICartItemRepository, FileCartItemRepository>();
+        services.AddScoped<IOrderRepository, FileOrderRepository>();
+        services.AddScoped<IOrderItemRepository, FileOrderItemRepository>();
+        services.AddScoped<ICourierRepository, FileCourierRepository>();
+        services.AddScoped<IManagerRepository, FileManagerRepository>();
+
+        services.AddScoped<FileCategoryRepository>();
+        services.AddScoped<ICategoryRepository>(serviceProvider =>
+            new CachedCategoryRepository(
+                serviceProvider.GetRequiredService<FileCategoryRepository>(),
+                serviceProvider.GetRequiredService<ICacheRepository>()));
+
+        services.AddScoped<FileProductRepository>();
+        services.AddScoped<IProductRepository>(serviceProvider =>
+            new CachedProductRepository(
+                serviceProvider.GetRequiredService<FileProductRepository>(),
+                serviceProvider.GetRequiredService<ICacheRepository>()));
+
+        services.AddScoped<FileStoreProductRepository>();
+        services.AddScoped<IStoreProductRepository>(serviceProvider =>
+            new CachedStoreProductRepository(
+                serviceProvider.GetRequiredService<FileStoreProductRepository>(),
+                serviceProvider.GetRequiredService<ICacheRepository>()));
+
+        services.AddScoped<FileReviewRepository>();
+        services.AddScoped<IReviewRepository>(serviceProvider =>
+            new CachedReviewRepository(
+                serviceProvider.GetRequiredService<FileReviewRepository>(),
+                serviceProvider.GetRequiredService<ICacheRepository>()));
+
+        services.AddScoped<FileCartRepository>();
+        services.AddScoped<ICartRepository>(serviceProvider =>
+            new CachedCartRepository(
+                serviceProvider.GetRequiredService<FileCartRepository>(),
                 serviceProvider.GetRequiredService<ICacheRepository>()));
 
         return services;

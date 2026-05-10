@@ -13,12 +13,6 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Supermarket.UnitTests", "Su
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Supermarket.IntegrationTests", "Supermarket.IntegrationTests\Supermarket.IntegrationTests.csproj", "{72901586-AAC4-43D6-B7DC-3FA5AE8E67FE}"
 EndProject
-Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Supermarket", "Supermarket", "{1BAD8BAD-07EE-BF61-ED15-21E6CA057F88}"
-EndProject
-Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "UI", "UI", "{6AF66576-9047-A84B-FEE1-C48A35C151E7}"
-EndProject
-Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "WebUI", "WebUI", "{6C820FA3-FECA-916D-719F-0D7A58A1D73C}"
-EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Supermarket.WebUI", "Supermarket\UI\WebUI\Supermarket.WebUI.csproj", "{3644DA5C-4544-4685-B886-7F64A314DCDD}"
 EndProject
 Global
@@ -106,10 +100,5 @@ Global
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
-	EndGlobalSection
-	GlobalSection(NestedProjects) = preSolution
-		{6AF66576-9047-A84B-FEE1-C48A35C151E7} = {1BAD8BAD-07EE-BF61-ED15-21E6CA057F88}
-		{6C820FA3-FECA-916D-719F-0D7A58A1D73C} = {6AF66576-9047-A84B-FEE1-C48A35C151E7}
-		{3644DA5C-4544-4685-B886-7F64A314DCDD} = {6C820FA3-FECA-916D-719F-0D7A58A1D73C}
 	EndGlobalSection
 EndGlobal

@@ -18,9 +18,10 @@ System_Boundary(tech_ui_system, "Технологический UI (Console)") {
 
 Component(infra, "Infrastructure", "DependencyInjection", "Связывает интерфейсы с реализациями")
 Component(domain, "Domain", "Services + Entities + IRepository", "Доменные сущности, бизнес-логика, интерфейсы репозиториев")
-Component(dataaccess, "DataAccess", "Repositories + ORM Entities", "Реализует интерфейсы репозиториев")
+Component(dataaccess, "DataAccess", "Repositories + ORM Entities + FileSystem", "Реализует интерфейсы репозиториев")
 
-ContainerDb(database, "База данных", "PostgreSQL", "Основное хранилище\nданных")
+ContainerDb(postgres_db, "База данных", "PostgreSQL", "Основное хранилище\nданных")
+ContainerDb(file_storage, "Файловое хранилище", "JSON files", "Альтернативное постоянное хранилище данных")
 ContainerDb(cache, "Кеш", "Redis", "Товары, отзывы, корзины пользователей")
 
 Rel(dev, tech_ui, "Использует для системного тестирования", "Console I/O")
@@ -32,7 +33,8 @@ Rel(web_ui, infra, "Зависит от")
 Rel(infra, domain, "Зависит от")
 Rel(dataaccess, domain, "Зависит от")
 Rel(dataaccess, infra, "Зависит от")
-Rel(dataaccess, database, "Зависит от")
+Rel(dataaccess, postgres_db, "Зависит от")
+Rel(dataaccess, file_storage, "Зависит от")
 Rel(dataaccess, cache, "Зависит от")
 
 

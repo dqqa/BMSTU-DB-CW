@@ -449,6 +449,113 @@ class EfTransactionManager {
     +ExecuteAsync<T>(action) : Task<T>
 }
 
+class DataAccessOptions {
+    +Provider : string
+    +FileSystem.DataPath : string
+}
+
+interface IDataAccessInitializer {
+    +InitializeAsync() : Task
+}
+
+class SupermarketDatabaseInitializer {
+    -initializer : IDataAccessInitializer
+    +InitializeAsync() : Task
+}
+
+class EfDataAccessInitializer {
+    -dbContext : SupermarketDbContext
+    +InitializeAsync() : Task
+}
+
+class FileDataAccessInitializer {
+    -store : FileDatabaseStore
+    +InitializeAsync() : Task
+}
+
+class FileDatabaseStore {
+    -dataFilePath : string
+    +EnsureCreatedAsync() : Task
+    +ReadAsync<T>(action) : Task<T>
+    +WriteAsync<T>(action) : Task<T>
+    +ExecuteInTransactionAsync(action) : Task
+    +ExecuteInTransactionAsync<T>(action) : Task<T>
+}
+
+class FileDatabaseSnapshot {
+    +Users : List<User>
+    +Addresses : List<Address>
+    +Categories : List<Category>
+    +Stores : List<Store>
+    +Products : List<Product>
+    +StoreProducts : List<StoreProduct>
+    +Carts : List<Cart>
+    +CartItems : List<CartItem>
+    +Orders : List<Order>
+    +OrderItems : List<OrderItem>
+    +Reviews : List<Review>
+    +Couriers : List<Courier>
+    +Managers : List<Manager>
+}
+
+class FileTransactionManager {
+    -store : FileDatabaseStore
+    +ExecuteAsync(action) : Task
+    +ExecuteAsync<T>(action) : Task<T>
+}
+
+class FileUserRepository {
+    -store : FileDatabaseStore
+}
+
+class FileAddressRepository {
+    -store : FileDatabaseStore
+}
+
+class FileCategoryRepository {
+    -store : FileDatabaseStore
+}
+
+class FileStoreRepository {
+    -store : FileDatabaseStore
+}
+
+class FileProductRepository {
+    -store : FileDatabaseStore
+}
+
+class FileStoreProductRepository {
+    -store : FileDatabaseStore
+}
+
+class FileCartRepository {
+    -store : FileDatabaseStore
+}
+
+class FileCartItemRepository {
+    -store : FileDatabaseStore
+}
+
+class FileOrderRepository {
+    -store : FileDatabaseStore
+}
+
+class FileOrderItemRepository {
+    -store : FileDatabaseStore
+}
+
+class FileReviewRepository {
+    -store : FileDatabaseStore
+}
+
+class FileCourierRepository {
+    -store : FileDatabaseStore
+}
+
+class FileManagerRepository {
+    -store : FileDatabaseStore
+}
+
 ' Cached Repos
 class CachedCategoryRepository {
     -inner : ICategoryRepository
@@ -519,6 +626,22 @@ CourierRepository ..|> ICourierRepository
 ManagerRepository ..|> IManagerRepository
 RedisCacheRepository ..|> ICacheRepository
 EfTransactionManager ..|> ITransactionManager
+EfDataAccessInitializer ..|> IDataAccessInitializer
+FileDataAccessInitializer ..|> IDataAccessInitializer
+FileTransactionManager ..|> ITransactionManager
+FileUserRepository ..|> IUserRepository
+FileAddressRepository ..|> IAddressRepository
+FileCategoryRepository ..|> ICategoryRepository
+FileStoreRepository ..|> IStoreRepository
+FileProductRepository ..|> IProductRepository
+FileStoreProductRepository ..|> IStoreProductRepository
+FileCartRepository ..|> ICartRepository
+FileCartItemRepository ..|> ICartItemRepository
+FileOrderRepository ..|> IOrderRepository
+FileOrderItemRepository ..|> IOrderItemRepository
+FileReviewRepository ..|> IReviewRepository
+FileCourierRepository ..|> ICourierRepository
+FileManagerRepository ..|> IManagerRepository
 CachedCategoryRepository ..|> ICategoryRepository
 CachedProductRepository ..|> IProductRepository
 CachedStoreProductRepository ..|> IStoreProductRepository
@@ -541,6 +664,25 @@ CourierRepository ..> SupermarketDbContext : uses
 ManagerRepository ..> SupermarketDbContext : uses
 EfTransactionManager ..> SupermarketDbContext : uses
 RedisCacheRepository ..> RedisConnection : uses
+SupermarketDatabaseInitializer ..> IDataAccessInitializer : delegates to
+EfDataAccessInitializer ..> SupermarketDbContext : uses
+FileDataAccessInitializer ..> FileDatabaseStore : uses
+FileTransactionManager ..> FileDatabaseStore : uses
+FileDatabaseStore ..> FileDatabaseSnapshot : persists
+DataAccessOptions ..> FileDatabaseStore : configures
+FileUserRepository ..> FileDatabaseStore : uses
+FileAddressRepository ..> FileDatabaseStore : uses
+FileCategoryRepository ..> FileDatabaseStore : uses
+FileStoreRepository ..> FileDatabaseStore : uses
+FileProductRepository ..> FileDatabaseStore : uses
+FileStoreProductRepository ..> FileDatabaseStore : uses
+FileCartRepository ..> FileDatabaseStore : uses
+FileCartItemRepository ..> FileDatabaseStore : uses
+FileOrderRepository ..> FileDatabaseStore : uses
+FileOrderItemRepository ..> FileDatabaseStore : uses
+FileReviewRepository ..> FileDatabaseStore : uses
+FileCourierRepository ..> FileDatabaseStore : uses
+FileManagerRepository ..> FileDatabaseStore : uses
 
 ' Cached Repo -> Dependencies
 CachedCategoryRepository ..> CategoryRepository : wraps
@@ -553,6 +695,11 @@ CachedReviewRepository ..> ReviewRepository : wraps
 CachedReviewRepository ..> ICacheRepository : uses
 CachedCartRepository ..> CartRepository : wraps
 CachedCartRepository ..> ICacheRepository : uses
+CachedCategoryRepository ..> FileCategoryRepository : wraps in FileSystem mode
+CachedProductRepository ..> FileProductRepository : wraps in FileSystem mode
+CachedStoreProductRepository ..> FileStoreProductRepository : wraps in FileSystem mode
+CachedReviewRepository ..> FileReviewRepository : wraps in FileSystem mode
+CachedCartRepository ..> FileCartRepository : wraps in FileSystem mode
 
 ' Repo -> Mapper
 UserRepository ..> EntityMapper : maps

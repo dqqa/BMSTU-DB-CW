@@ -1,16 +1,14 @@
-using Microsoft.EntityFrameworkCore;
-
 namespace Supermarket.Infrastructure.DataAccess.Services;
 
 public sealed class SupermarketDatabaseInitializer
 {
-    private readonly SupermarketDbContext _dbContext;
+    private readonly IDataAccessInitializer _initializer;
 
-    public SupermarketDatabaseInitializer(SupermarketDbContext dbContext)
+    public SupermarketDatabaseInitializer(IDataAccessInitializer initializer)
     {
-        _dbContext = dbContext;
+        _initializer = initializer;
     }
 
     public Task InitializeAsync(CancellationToken cancellationToken = default) =>
-        _dbContext.Database.EnsureCreatedAsync(cancellationToken);
+        _initializer.InitializeAsync(cancellationToken);
 }

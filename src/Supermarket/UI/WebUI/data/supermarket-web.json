@@ -1,0 +1,56 @@
+{
+  "NextUserId": 2,
+  "NextAddressId": 2,
+  "NextCategoryId": 1,
+  "NextStoreId": 1,
+  "NextProductId": 1,
+  "NextCartId": 2,
+  "NextCartItemId": 1,
+  "NextOrderId": 1,
+  "NextOrderItemId": 1,
+  "NextReviewId": 1,
+  "NextCourierId": 1,
+  "NextManagerId": 1,
+  "Users": [
+    {
+      "Id": 1,
+      "CreatedAtUtc": "2026-05-10T15:27:51.2495402Z",
+      "FullName": "qweqweqwe",
+      "Email": "abc@mail.ru",
+      "Login": "123",
+      "PasswordHash": "100000.RwwsLJVhjkg1r4S5fr7KuA==.nPsDnAVHh0GUU6BQxa6MIwmMaeZSotismp/VH\u002Bp0RZw=",
+      "Role": 1,
+      "Phone": null
+    }
+  ],
+  "Addresses": [
+    {
+      "Id": 1,
+      "UserId": 1,
+      "City": "123",
+      "Street": "123",
+      "House": "123",
+      "Apartment": "132",
+      "PostalCode": "123",
+      "DisplayText": "123, 123, 123, \u043A\u0432. 132, 123"
+    }
+  ],
+  "Categories": [],
+  "Stores": [],
+  "Products": [],
+  "StoreProducts": [],
+  "Carts": [
+    {
+      "Id": 1,
+      "UserId": 1,
+      "CreatedAtUtc": "2026-05-10T16:03:35.0060161Z",
+      "Items": []
+    }
+  ],
+  "CartItems": [],
+  "Orders": [],
+  "OrderItems": [],
+  "Reviews": [],
+  "Couriers": [],
+  "Managers": []
+}
