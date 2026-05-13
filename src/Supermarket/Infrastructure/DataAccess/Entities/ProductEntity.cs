@@ -19,4 +19,6 @@ public sealed class ProductEntity
     public List<StoreProductEntity> StoreProducts { get; set; } = [];
 
     public List<ReviewEntity> Reviews { get; set; } = [];
+
+    public List<ProductPromotionEntity> Promotions { get; set; } = [];
 }

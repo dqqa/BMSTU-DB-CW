@@ -1,7 +1,8 @@
 COMPOSE ?= docker-compose
 PSQL ?= psql
+REDIS_CLI ?= redis-cli
 
-.PHONY: db-up db-down db-test-up db-test-down db-psql db-test-psql db-seed-admin db-test-seed-admin
+.PHONY: db-up db-down db-test-up db-test-down db-psql db-test-psql db-redis db-test-redis db-drop db-test-drop db-seed-admin db-test-seed-admin
 
 db-up:
 	$(COMPOSE) -f docker/docker-compose.postgres.yml up -d
@@ -20,6 +21,18 @@ db-psql:
 
 db-test-psql:
 	PGPASSWORD=supermarket $(PSQL) -h 127.0.0.1 -p 55432 -U supermarket -d supermarket_integration
+
+db-redis:
+	$(REDIS_CLI) -h 127.0.0.1 -p 63790
+
+db-test-redis:
+	$(REDIS_CLI) -h 127.0.0.1 -p 63890
+
+db-drop:
+	PGPASSWORD=supermarket $(PSQL) -h 127.0.0.1 -p 54320 -U supermarket -d supermarket -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public;"
+
+db-test-drop:
+	PGPASSWORD=supermarket $(PSQL) -h 127.0.0.1 -p 55432 -U supermarket -d supermarket_integration -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public;"
 
 db-seed-admin:
 	PGPASSWORD=supermarket $(PSQL) -h 127.0.0.1 -p 54320 -U supermarket -d supermarket -f sql/seed_admin.sql

@@ -39,6 +39,7 @@ public static class SupermarketServiceCollectionExtensions
         services.AddScoped<IStaffService, StaffService>();
         services.AddScoped<IStoreService, StoreService>();
         services.AddScoped<IProductService, ProductService>();
+        services.AddScoped<IPromotionService, PromotionService>();
         services.AddScoped<IOrderService, OrderService>();
         services.AddScoped<ICartService, CartService>();
         services.AddScoped<IReviewService, ReviewService>();
@@ -131,6 +132,7 @@ public static class SupermarketServiceCollectionExtensions
         services.AddScoped<IOrderItemRepository, OrderItemRepository>();
         services.AddScoped<ICourierRepository, CourierRepository>();
         services.AddScoped<IManagerRepository, ManagerRepository>();
+        services.AddScoped<IPromotionRepository, PromotionRepository>();
 
         services.AddScoped<CategoryRepository>();
         services.AddScoped<ICategoryRepository>(serviceProvider =>
@@ -179,6 +181,7 @@ public static class SupermarketServiceCollectionExtensions
         services.AddScoped<IOrderItemRepository, FileOrderItemRepository>();
         services.AddScoped<ICourierRepository, FileCourierRepository>();
         services.AddScoped<IManagerRepository, FileManagerRepository>();
+        services.AddScoped<IPromotionRepository, FilePromotionRepository>();
 
         services.AddScoped<FileCategoryRepository>();
         services.AddScoped<ICategoryRepository>(serviceProvider =>

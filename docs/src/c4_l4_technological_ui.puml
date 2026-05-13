@@ -24,6 +24,7 @@ class TechnologicalConsoleApp {
     -_reviewService : IReviewService
     -_courierService : ICourierService
     -_managerService : IManagerService
+    -_promotionService : IPromotionService
 
     +RunAsync() : Task<int>
 }
@@ -60,6 +61,7 @@ interface IOrderService
 interface IReviewService
 interface ICourierService
 interface IManagerService
+interface IPromotionService
 
 Program --> TechnologicalConsoleApp
 TechnologicalConsoleApp --> SupermarketDatabaseInitializer
@@ -79,5 +81,6 @@ TechnologicalConsoleApp --> IOrderService
 TechnologicalConsoleApp --> IReviewService
 TechnologicalConsoleApp --> ICourierService
 TechnologicalConsoleApp --> IManagerService
+TechnologicalConsoleApp --> IPromotionService
 
 @enduml

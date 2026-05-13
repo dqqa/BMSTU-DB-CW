@@ -8,12 +8,26 @@
         <a asp-action="Index" class="link-back">← Назад в каталог</a>
         <h1>@Model.Name</h1>
 
+        @if (Model.ActivePromotions.Count > 0)
+        {
+            <div class="price-block">
+                @foreach (var promotion in Model.ActivePromotions)
+                {
+                    <span class="badge" title="@promotion.Name">@promotion.BadgeText</span>
+                }
+            </div>
+        }
+
         <div class="details-summary">
             <div><strong>Единица:</strong> @DisplayFormats.NormalizeUnit(Model.Units)</div>
             <div><strong>Цена:</strong> @DisplayFormats.FormatMoney(Model.Price)</div>
             <div><strong>Скидка:</strong> @Model.Discount.ToString("F0")%</div>
             <div><strong>Итоговая цена:</strong> @DisplayFormats.FormatMoney(Model.FinalPrice)</div>
             <div><strong>Средний рейтинг:</strong> @Model.AverageRating.ToString("F2")</div>
+            @if (Model.ActivePromotions.Count > 0)
+            {
+                <div><strong>Акции:</strong> @string.Join(", ", Model.ActivePromotions.Select(x => x.Name))</div>
+            }
         </div>
         @if (User.Identity?.IsAuthenticated == true)
         {

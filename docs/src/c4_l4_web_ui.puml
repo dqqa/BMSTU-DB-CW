@@ -148,10 +148,14 @@ class AdminController {
 class CatalogManagementController {
     -_categoryService : ICategoryService
     -_productService : IProductService
+    -_promotionService : IPromotionService
     -_reviewService : IReviewService
     +Products() : Task<IActionResult>
     +SaveProduct(model) : Task<IActionResult>
     +DeleteProduct(id) : Task<IActionResult>
+    +Promotions(productQuery, editId) : Task<IActionResult>
+    +SavePromotion(model) : Task<IActionResult>
+    +DeletePromotion(id) : Task<IActionResult>
     +Reviews(productId) : Task<IActionResult>
     +DeleteReview(productId, reviewId) : Task<IActionResult>
 }
@@ -172,6 +176,7 @@ class ManagerOrdersPageViewModel
 class ManagerInventoryPageViewModel
 class ManagerDeliveryPageViewModel
 class ProductManagementPageViewModel
+class PromotionManagementPageViewModel
 class ModerationReviewsPageViewModel
 class AdminCategoriesPageViewModel
 class AdminStoresPageViewModel
@@ -189,6 +194,7 @@ interface IInventoryService
 interface IManagerService
 interface IOrderService
 interface IProductService
+interface IPromotionService
 interface IReviewService
 interface IStaffService
 interface IStoreService
@@ -267,8 +273,10 @@ AdminController --> AdminStaffPageViewModel
 
 CatalogManagementController --> ICategoryService
 CatalogManagementController --> IProductService
+CatalogManagementController --> IPromotionService
 CatalogManagementController --> IReviewService
 CatalogManagementController --> ProductManagementPageViewModel
+CatalogManagementController --> PromotionManagementPageViewModel
 CatalogManagementController --> ModerationReviewsPageViewModel
 
 @enduml

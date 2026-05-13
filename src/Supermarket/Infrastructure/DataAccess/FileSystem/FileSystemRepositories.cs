@@ -290,23 +290,35 @@ internal sealed class FileProductRepository : IProductRepository
     }
 
     public Task<Product?> GetByIdAsync(long productId, CancellationToken cancellationToken = default) =>
-        _store.ReadAsync(snapshot => Clone(snapshot.Products.SingleOrDefault(x => x.Id == productId)), cancellationToken);
+        _store.ReadAsync(
+            snapshot =>
+            {
+                var product = snapshot.Products.SingleOrDefault(x => x.Id == productId);
+                return product is null ? null : FilePromotionProjection.MapProduct(snapshot, product);
+            },
+            cancellationToken);
 
     public Task<IReadOnlyCollection<Product>> GetProductsAsync(CancellationToken cancellationToken = default) =>
-        _store.ReadAsync(snapshot => CloneCollection(snapshot.Products.OrderBy(x => x.Id)), cancellationToken);
+        _store.ReadAsync(
+            snapshot => FilePromotionProjection.MapProducts(snapshot, snapshot.Products.OrderBy(x => x.Id)),
+            cancellationToken);
 
     public Task<IReadOnlyCollection<Product>> GetProductsByCategoryAsync(
         long categoryId,
         CancellationToken cancellationToken = default) =>
         _store.ReadAsync(
-            snapshot => CloneCollection(snapshot.Products.Where(x => x.CategoryId == categoryId).OrderBy(x => x.Id)),
+            snapshot => FilePromotionProjection.MapProducts(
+                snapshot,
+                snapshot.Products.Where(x => x.CategoryId == categoryId).OrderBy(x => x.Id)),
             cancellationToken);
 
     public Task<IReadOnlyCollection<Product>> GetByIdsAsync(
         IReadOnlyCollection<long> productIds,
         CancellationToken cancellationToken = default) =>
         _store.ReadAsync(
-            snapshot => CloneCollection(snapshot.Products.Where(x => productIds.Contains(x.Id)).OrderBy(x => x.Id)),
+            snapshot => FilePromotionProjection.MapProducts(
+                snapshot,
+                snapshot.Products.Where(x => productIds.Contains(x.Id)).OrderBy(x => x.Id)),
             cancellationToken);
 
     public Task<Product> AddAsync(Product product, CancellationToken cancellationToken = default) =>

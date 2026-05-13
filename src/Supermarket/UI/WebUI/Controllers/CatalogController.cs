@@ -60,7 +60,19 @@ public sealed class CatalogController : Controller
                     Price = x.Price,
                     Discount = x.Discount,
                     FinalPrice = x.EffectivePrice,
-                    Units = x.Units
+                    Units = x.Units,
+                    ActivePromotions = x.Promotions
+                        .Where(promotion => promotion.IsActiveAt(DateTime.UtcNow))
+                        .OrderBy(promotion => promotion.StartsAtUtc)
+                        .Select(promotion => new PromotionBadgeViewModel
+                        {
+                            Id = promotion.Id,
+                            Name = promotion.Name,
+                            BadgeText = promotion.BadgeText,
+                            StartsAtUtc = promotion.StartsAtUtc,
+                            EndsAtUtc = promotion.EndsAtUtc
+                        })
+                        .ToArray()
                 })
                 .ToArray()
         };
@@ -92,6 +104,18 @@ public sealed class CatalogController : Controller
             Discount = details.Discount,
             FinalPrice = details.FinalPrice,
             AverageRating = details.AverageRating,
+            ActivePromotions = details.Promotions
+                .Where(x => x.StartsAtUtc <= DateTime.UtcNow && DateTime.UtcNow <= x.EndsAtUtc)
+                .OrderBy(x => x.StartsAtUtc)
+                .Select(x => new PromotionBadgeViewModel
+                {
+                    Id = x.PromotionId,
+                    Name = x.Name,
+                    BadgeText = x.BadgeText,
+                    StartsAtUtc = x.StartsAtUtc,
+                    EndsAtUtc = x.EndsAtUtc
+                })
+                .ToArray(),
             Reviews = details.Reviews
                 .Select(x => new ProductReviewViewModel
                 {
@@ -217,6 +241,18 @@ public sealed class CatalogController : Controller
             Discount = details.Discount,
             FinalPrice = details.FinalPrice,
             AverageRating = details.AverageRating,
+            ActivePromotions = details.Promotions
+                .Where(x => x.StartsAtUtc <= DateTime.UtcNow && DateTime.UtcNow <= x.EndsAtUtc)
+                .OrderBy(x => x.StartsAtUtc)
+                .Select(x => new PromotionBadgeViewModel
+                {
+                    Id = x.PromotionId,
+                    Name = x.Name,
+                    BadgeText = x.BadgeText,
+                    StartsAtUtc = x.StartsAtUtc,
+                    EndsAtUtc = x.EndsAtUtc
+                })
+                .ToArray(),
             Reviews = details.Reviews
                 .Select(x => new ProductReviewViewModel
                 {

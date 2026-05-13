@@ -21,6 +21,10 @@ public sealed class SupermarketDbContext : DbContext
 
     public DbSet<ProductEntity> Products => Set<ProductEntity>();
 
+    public DbSet<PromotionEntity> Promotions => Set<PromotionEntity>();
+
+    public DbSet<ProductPromotionEntity> ProductPromotions => Set<ProductPromotionEntity>();
+
     public DbSet<StoreProductEntity> StoreProducts => Set<StoreProductEntity>();
 
     public DbSet<CartEntity> Carts => Set<CartEntity>();
@@ -44,6 +48,8 @@ public sealed class SupermarketDbContext : DbContext
         ConfigureCategories(modelBuilder);
         ConfigureStores(modelBuilder);
         ConfigureProducts(modelBuilder);
+        ConfigurePromotions(modelBuilder);
+        ConfigureProductPromotions(modelBuilder);
         ConfigureStoreProducts(modelBuilder);
         ConfigureCarts(modelBuilder);
         ConfigureCartItems(modelBuilder);
@@ -125,6 +131,36 @@ public sealed class SupermarketDbContext : DbContext
             .WithMany(x => x.Products)
             .HasForeignKey(x => x.CategoryId)
             .OnDelete(DeleteBehavior.Restrict);
+    }
+
+    private static void ConfigurePromotions(ModelBuilder modelBuilder)
+    {
+        var entity = modelBuilder.Entity<PromotionEntity>();
+        entity.ToTable("promotions");
+        entity.HasKey(x => x.Id);
+        entity.Property(x => x.Id).HasColumnName("id");
+        entity.Property(x => x.Name).HasColumnName("name").HasMaxLength(255).IsRequired();
+        entity.Property(x => x.Description).HasColumnName("description").HasMaxLength(2000).IsRequired();
+        entity.Property(x => x.BadgeText).HasColumnName("badge_text").HasMaxLength(100).IsRequired();
+        entity.Property(x => x.StartsAtUtc).HasColumnName("starts_at_utc").IsRequired();
+        entity.Property(x => x.EndsAtUtc).HasColumnName("ends_at_utc").IsRequired();
+    }
+
+    private static void ConfigureProductPromotions(ModelBuilder modelBuilder)
+    {
+        var entity = modelBuilder.Entity<ProductPromotionEntity>();
+        entity.ToTable("product_promotions");
+        entity.HasKey(x => new { x.ProductId, x.PromotionId });
+        entity.Property(x => x.ProductId).HasColumnName("product_id");
+        entity.Property(x => x.PromotionId).HasColumnName("promotion_id");
+        entity.HasOne(x => x.Product)
+            .WithMany(x => x.Promotions)
+            .HasForeignKey(x => x.ProductId)
+            .OnDelete(DeleteBehavior.Cascade);
+        entity.HasOne(x => x.Promotion)
+            .WithMany(x => x.Products)
+            .HasForeignKey(x => x.PromotionId)
+            .OnDelete(DeleteBehavior.Cascade);
     }
 
     private static void ConfigureStoreProducts(ModelBuilder modelBuilder)

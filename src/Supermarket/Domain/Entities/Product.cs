@@ -14,5 +14,9 @@ public sealed class Product
 
     public decimal Discount { get; set; }
 
+    public List<Promotion> Promotions { get; set; } = [];
+
+    public bool HasActivePromotion(DateTime utcNow) => Promotions.Any(x => x.IsActiveAt(utcNow));
+
     public decimal EffectivePrice => Price * (1m - (Discount / 100m));
 }

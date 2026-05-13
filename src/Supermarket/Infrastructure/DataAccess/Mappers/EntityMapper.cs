@@ -95,7 +95,11 @@ internal static class EntityMapper
             Name = entity.Name,
             Price = entity.Price,
             Units = entity.Units,
-            Discount = entity.Discount
+            Discount = entity.Discount,
+            Promotions = entity.Promotions
+                .Where(x => x.Promotion is not null)
+                .Select(x => x.Promotion!.ToDomain())
+                .ToList()
         };
 
     public static ProductEntity ToEntity(this Product entity) =>
@@ -107,6 +111,28 @@ internal static class EntityMapper
             Price = entity.Price,
             Units = entity.Units,
             Discount = entity.Discount
+        };
+
+    public static Promotion ToDomain(this PromotionEntity entity) =>
+        new()
+        {
+            Id = entity.Id,
+            Name = entity.Name,
+            Description = entity.Description,
+            BadgeText = entity.BadgeText,
+            StartsAtUtc = entity.StartsAtUtc,
+            EndsAtUtc = entity.EndsAtUtc
+        };
+
+    public static PromotionEntity ToEntity(this Promotion entity) =>
+        new()
+        {
+            Id = entity.Id,
+            Name = entity.Name,
+            Description = entity.Description,
+            BadgeText = entity.BadgeText,
+            StartsAtUtc = entity.StartsAtUtc,
+            EndsAtUtc = entity.EndsAtUtc
         };
 
     public static StoreProduct ToDomain(this StoreProductEntity entity) =>

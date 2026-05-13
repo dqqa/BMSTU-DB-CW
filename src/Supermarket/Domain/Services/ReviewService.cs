@@ -176,6 +176,15 @@ public sealed class ReviewService : IReviewService
             product.Discount,
             product.EffectivePrice,
             averageRating,
+            product.Promotions
+                .OrderBy(x => x.StartsAtUtc)
+                .Select(x => new ProductPromotionDto(
+                    x.Id,
+                    x.Name,
+                    x.BadgeText,
+                    x.StartsAtUtc,
+                    x.EndsAtUtc))
+                .ToArray(),
             reviews
                 .OrderByDescending(x => x.CreatedAtUtc)
                 .Select(x => new ProductReviewDto(

@@ -22,6 +22,7 @@ public sealed class TechnologicalConsoleApp
     private readonly IManagerService _managerService;
     private readonly IOrderService _orderService;
     private readonly IProductService _productService;
+    private readonly IPromotionService _promotionService;
     private readonly IReviewService _reviewService;
     private readonly IStaffService _staffService;
     private readonly IStoreService _storeService;
@@ -39,6 +40,7 @@ public sealed class TechnologicalConsoleApp
         IManagerService managerService,
         IOrderService orderService,
         IProductService productService,
+        IPromotionService promotionService,
         IReviewService reviewService,
         IStaffService staffService,
         IStoreService storeService,
@@ -55,6 +57,7 @@ public sealed class TechnologicalConsoleApp
         _managerService = managerService;
         _orderService = orderService;
         _productService = productService;
+        _promotionService = promotionService;
         _reviewService = reviewService;
         _staffService = staffService;
         _storeService = storeService;
@@ -616,10 +619,11 @@ public sealed class TechnologicalConsoleApp
                     "2 - Создать товар",
                     "3 - Изменить товар",
                     "4 - Удалить товар",
+                    "5 - Акции",
                     "0 - Назад"
                 ],
                 0,
-                4);
+                5);
 
             switch (choice)
             {
@@ -634,6 +638,9 @@ public sealed class TechnologicalConsoleApp
                     break;
                 case 4:
                     await DeleteProductAsync(cancellationToken);
+                    break;
+                case 5:
+                    await RunPromotionsMenuAsync(cancellationToken);
                     break;
                 case 0:
                     return;
@@ -1075,7 +1082,7 @@ public sealed class TechnologicalConsoleApp
         foreach (var product in products)
         {
             Console.WriteLine(
-                $"[{product.Id}] {product.Name} | categoryId={product.CategoryId} | цена={product.Price:F2} | скидка={product.Discount:F2}% | итог={product.EffectivePrice:F2}");
+                $"[{product.Id}] {product.Name} | categoryId={product.CategoryId} | цена={product.Price:F2} | скидка={product.Discount:F2}% | итог={product.EffectivePrice:F2} | акции={FormatPromotions(product.Promotions)}");
         }
     }
 
@@ -1088,7 +1095,7 @@ public sealed class TechnologicalConsoleApp
         Console.WriteLine($"Найдено товаров: {products.Count}");
         foreach (var product in products)
         {
-            Console.WriteLine($"[{product.Id}] {product.Name} | {product.EffectivePrice:F2} руб.");
+            Console.WriteLine($"[{product.Id}] {product.Name} | {product.EffectivePrice:F2} руб. | акции={FormatPromotions(product.Promotions)}");
         }
     }
 
@@ -1101,7 +1108,7 @@ public sealed class TechnologicalConsoleApp
         Console.WriteLine($"Товаров в категории: {products.Count}");
         foreach (var product in products)
         {
-            Console.WriteLine($"[{product.Id}] {product.Name} | {product.EffectivePrice:F2} руб.");
+            Console.WriteLine($"[{product.Id}] {product.Name} | {product.EffectivePrice:F2} руб. | акции={FormatPromotions(product.Promotions)}");
         }
     }
 
@@ -1113,6 +1120,7 @@ public sealed class TechnologicalConsoleApp
         Console.WriteLine($"Цена: {details.Price:F2}");
         Console.WriteLine($"Скидка: {details.Discount:F2}%");
         Console.WriteLine($"Итоговая цена: {details.FinalPrice:F2}");
+        Console.WriteLine($"Акции: {FormatPromotions(details.Promotions)}");
         Console.WriteLine($"Средний рейтинг: {details.AverageRating:F2}");
         Console.WriteLine("Отзывы:");
 
@@ -1450,6 +1458,107 @@ public sealed class TechnologicalConsoleApp
         var productId = ReadLong("Id товара", 1);
         await _productService.DeleteProductAsync(productId, cancellationToken);
         Console.WriteLine("Товар удален.");
+    }
+
+    private async Task RunPromotionsMenuAsync(CancellationToken cancellationToken)
+    {
+        while (true)
+        {
+            var choice = ReadMenuChoice(
+                "Управление акциями",
+                [
+                    "1 - Показать акции",
+                    "2 - Создать акцию",
+                    "3 - Изменить акцию",
+                    "4 - Удалить акцию",
+                    "0 - Назад"
+                ],
+                0,
+                4);
+
+            switch (choice)
+            {
+                case 1:
+                    await ShowPromotionsAsync(cancellationToken);
+                    break;
+                case 2:
+                    await CreatePromotionAsync(cancellationToken);
+                    break;
+                case 3:
+                    await UpdatePromotionAsync(cancellationToken);
+                    break;
+                case 4:
+                    await DeletePromotionAsync(cancellationToken);
+                    break;
+                case 0:
+                    return;
+            }
+
+            Pause();
+        }
+    }
+
+    private async Task ShowPromotionsAsync(CancellationToken cancellationToken)
+    {
+        var promotions = await _promotionService.GetPromotionsAsync(cancellationToken);
+        Console.WriteLine($"Акций: {promotions.Count}");
+
+        foreach (var promotion in promotions)
+        {
+            var productIds = (await _promotionService.GetPromotionProductsAsync(promotion.Id, cancellationToken))
+                .Select(x => x.Id)
+                .OrderBy(x => x)
+                .ToArray();
+
+            Console.WriteLine(
+                $"[{promotion.Id}] {promotion.Name} | badge={promotion.BadgeText} | период={promotion.StartsAtUtc:O}..{promotion.EndsAtUtc:O} | товары={string.Join(", ", productIds)}");
+            Console.WriteLine($"    {promotion.Description}");
+        }
+    }
+
+    private async Task CreatePromotionAsync(CancellationToken cancellationToken)
+    {
+        await ShowCatalogAsync(cancellationToken);
+        var promotion = new Promotion
+        {
+            Name = ReadRequiredString("Название акции"),
+            Description = ReadRequiredString("Описание"),
+            BadgeText = ReadRequiredString("Текст бейджа"),
+            StartsAtUtc = ReadDateTimeUtc("Начало акции UTC (например 2026-05-13 10:00)"),
+            EndsAtUtc = ReadDateTimeUtc("Окончание акции UTC (например 2026-05-20 23:59)")
+        };
+        var productIds = ReadLongList("Id товаров через запятую");
+
+        var created = await _promotionService.CreatePromotionAsync(promotion, productIds, cancellationToken);
+        Console.WriteLine($"Акция создана: Id={created.Id}");
+    }
+
+    private async Task UpdatePromotionAsync(CancellationToken cancellationToken)
+    {
+        await ShowPromotionsAsync(cancellationToken);
+        var promotionId = ReadLong("Id акции", 1);
+        var promotion = await _promotionService.GetPromotionByIdAsync(promotionId, cancellationToken);
+        var products = await _promotionService.GetPromotionProductsAsync(promotionId, cancellationToken);
+
+        promotion.Name = ReadRequiredString("Название акции");
+        promotion.Description = ReadRequiredString("Описание");
+        promotion.BadgeText = ReadRequiredString("Текст бейджа");
+        promotion.StartsAtUtc = ReadDateTimeUtc("Начало акции UTC");
+        promotion.EndsAtUtc = ReadDateTimeUtc("Окончание акции UTC");
+
+        Console.WriteLine($"Текущие товары акции: {string.Join(", ", products.Select(x => x.Id).OrderBy(x => x))}");
+        var productIds = ReadLongList("Новый список Id товаров через запятую");
+
+        await _promotionService.UpdatePromotionAsync(promotion, productIds, cancellationToken);
+        Console.WriteLine("Акция обновлена.");
+    }
+
+    private async Task DeletePromotionAsync(CancellationToken cancellationToken)
+    {
+        await ShowPromotionsAsync(cancellationToken);
+        var promotionId = ReadLong("Id акции", 1);
+        await _promotionService.DeletePromotionAsync(promotionId, cancellationToken);
+        Console.WriteLine("Акция удалена.");
     }
 
     private async Task ShowStoreInventoryAsync(long storeId, CancellationToken cancellationToken)
@@ -1907,6 +2016,62 @@ public sealed class TechnologicalConsoleApp
         Console.Write($"{prompt} (можно оставить пустым): ");
         var raw = Console.ReadLine()?.Trim();
         return string.IsNullOrWhiteSpace(raw) ? null : raw;
+    }
+
+    private static DateTime ReadDateTimeUtc(string prompt)
+    {
+        while (true)
+        {
+            Console.Write($"{prompt}: ");
+            var raw = Console.ReadLine()?.Trim();
+            if (!string.IsNullOrWhiteSpace(raw) &&
+                DateTime.TryParse(raw, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var value))
+            {
+                return value;
+            }
+
+            Console.WriteLine("Введите корректную дату и время в UTC.");
+        }
+    }
+
+    private static IReadOnlyCollection<long> ReadLongList(string prompt)
+    {
+        while (true)
+        {
+            Console.Write($"{prompt}: ");
+            var raw = Console.ReadLine()?.Trim() ?? string.Empty;
+            var values = raw
+                .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Select(value => long.TryParse(value, out var parsed) ? parsed : 0L)
+                .Where(value => value > 0)
+                .Distinct()
+                .ToArray();
+
+            if (values.Length > 0)
+            {
+                return values;
+            }
+
+            Console.WriteLine("Введите хотя бы один корректный Id товара.");
+        }
+    }
+
+    private static string FormatPromotions<TPromotion>(IReadOnlyCollection<TPromotion> promotions)
+    {
+        if (promotions.Count == 0)
+        {
+            return "-";
+        }
+
+        return string.Join(", ", promotions.Select(static promotion =>
+        {
+            return promotion switch
+            {
+                Promotion entity => entity.BadgeText,
+                ProductPromotionDto dto => dto.BadgeText,
+                _ => promotion?.ToString() ?? string.Empty
+            };
+        }));
     }
 
     private static void Pause()

@@ -153,6 +153,8 @@ public sealed class ProductRepository : IProductRepository
 
         var entity = await _dbContext.Products
             .AsNoTracking()
+            .Include(x => x.Promotions)
+            .ThenInclude(x => x.Promotion)
             .SingleOrDefaultAsync(x => x.Id == productId, cancellationToken);
 
         return entity?.ToDomain();
@@ -161,6 +163,8 @@ public sealed class ProductRepository : IProductRepository
     public async Task<IReadOnlyCollection<Product>> GetProductsAsync(CancellationToken cancellationToken = default) =>
         await _dbContext.Products
             .AsNoTracking()
+            .Include(x => x.Promotions)
+            .ThenInclude(x => x.Promotion)
             .OrderBy(x => x.Id)
             .Select(x => x.ToDomain())
             .ToArrayAsync(cancellationToken);
@@ -173,6 +177,8 @@ public sealed class ProductRepository : IProductRepository
 
         return await _dbContext.Products
             .AsNoTracking()
+            .Include(x => x.Promotions)
+            .ThenInclude(x => x.Promotion)
             .Where(x => x.CategoryId == categoryId)
             .OrderBy(x => x.Id)
             .Select(x => x.ToDomain())
@@ -190,6 +196,8 @@ public sealed class ProductRepository : IProductRepository
 
         return await _dbContext.Products
             .AsNoTracking()
+            .Include(x => x.Promotions)
+            .ThenInclude(x => x.Promotion)
             .Where(x => productIds.Contains(x.Id))
             .OrderBy(x => x.Id)
             .Select(x => x.ToDomain())

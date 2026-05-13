@@ -1,4 +1,5 @@
 using Supermarket.Domain.Entities;
+using Supermarket.Domain.Abstractions;
 using Supermarket.Domain.Exceptions;
 using Supermarket.Domain.Repositories;
 
@@ -7,11 +8,16 @@ namespace Supermarket.Domain.Services;
 public sealed class ProductService : IProductService
 {
     private readonly ICategoryRepository _categoryRepository;
+    private readonly IClock _clock;
     private readonly IProductRepository _productRepository;
 
-    public ProductService(ICategoryRepository categoryRepository, IProductRepository productRepository)
+    public ProductService(
+        ICategoryRepository categoryRepository,
+        IClock clock,
+        IProductRepository productRepository)
     {
         _categoryRepository = categoryRepository;
+        _clock = clock;
         _productRepository = productRepository;
     }
 
@@ -27,8 +33,7 @@ public sealed class ProductService : IProductService
         ValidatePage(page, pageSize);
 
         var products = await _productRepository.GetProductsAsync(cancellationToken);
-        return products
-            .OrderBy(x => x.Id)
+        return SortCatalogProducts(products)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .ToArray();
@@ -66,9 +71,8 @@ public sealed class ProductService : IProductService
         }
 
         var products = await _productRepository.GetProductsAsync(cancellationToken);
-        return products
+        return SortCatalogProducts(products)
             .Where(x => x.Name.Contains(normalizedQuery, StringComparison.OrdinalIgnoreCase))
-            .OrderBy(x => x.Name)
             .Take(limit)
             .ToArray();
     }
@@ -88,9 +92,8 @@ public sealed class ProductService : IProductService
         ValidatePage(page, pageSize);
 
         var products = await _productRepository.GetProductsAsync(cancellationToken);
-        return products
+        return SortCatalogProducts(products)
             .Where(x => x.Name.Contains(normalizedQuery, StringComparison.OrdinalIgnoreCase))
-            .OrderBy(x => x.Name)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .ToArray();
@@ -149,4 +152,10 @@ public sealed class ProductService : IProductService
             throw new ValidationException("Параметры пагинации должны быть больше нуля.");
         }
     }
+
+    private IOrderedEnumerable<Product> SortCatalogProducts(IEnumerable<Product> products) =>
+        products
+            .OrderByDescending(x => x.HasActivePromotion(_clock.UtcNow))
+            .ThenBy(x => x.Name)
+            .ThenBy(x => x.Id);
 }

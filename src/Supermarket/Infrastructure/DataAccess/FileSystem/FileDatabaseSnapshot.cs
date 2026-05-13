@@ -14,6 +14,8 @@ internal sealed class FileDatabaseSnapshot
 
     public long NextProductId { get; set; } = 1;
 
+    public long NextPromotionId { get; set; } = 1;
+
     public long NextCartId { get; set; } = 1;
 
     public long NextCartItemId { get; set; } = 1;
@@ -37,6 +39,10 @@ internal sealed class FileDatabaseSnapshot
     public List<Store> Stores { get; set; } = [];
 
     public List<Product> Products { get; set; } = [];
+
+    public List<Promotion> Promotions { get; set; } = [];
+
+    public List<FileProductPromotionAssignment> ProductPromotions { get; set; } = [];
 
     public List<StoreProduct> StoreProducts { get; set; } = [];
 

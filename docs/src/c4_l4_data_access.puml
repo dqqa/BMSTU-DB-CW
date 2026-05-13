@@ -52,6 +52,17 @@ interface IProductRepository {
     +DeleteAsync(productId) : Task
 }
 
+interface IPromotionRepository {
+    +GetByIdAsync(promotionId) : Task<Promotion?>
+    +GetPromotionsAsync() : Task<IReadOnlyCollection<Promotion>>
+    +GetByProductIdAsync(productId) : Task<IReadOnlyCollection<Promotion>>
+    +AddAsync(promotion) : Task<Promotion>
+    +UpdateAsync(promotion) : Task
+    +DeleteAsync(promotionId) : Task
+    +GetProductIdsAsync(promotionId) : Task<IReadOnlyCollection<long>>
+    +ReplaceProductAssignmentsAsync(promotionId, productIds) : Task
+}
+
 interface IStoreProductRepository {
     +GetStoreProductAsync(storeId, productId) : Task<StoreProduct?>
     +GetProductsByStoreAsync(storeId) : Task<IReadOnlyCollection<StoreProduct>>
@@ -139,6 +150,8 @@ class SupermarketDbContext {
     +Categories : DbSet<CategoryEntity>
     +Stores : DbSet<StoreEntity>
     +Products : DbSet<ProductEntity>
+    +Promotions : DbSet<PromotionEntity>
+    +ProductPromotions : DbSet<ProductPromotionEntity>
     +StoreProducts : DbSet<StoreProductEntity>
     +Carts : DbSet<CartEntity>
     +CartItems : DbSet<CartItemEntity>
@@ -210,8 +223,28 @@ class ProductEntity {
     +Discount : decimal
 
     +Category : CategoryEntity
+    +Promotions : List<ProductPromotionEntity>
     +StoreProducts : List<StoreProductEntity>
     +Reviews : List<ReviewEntity>
+}
+
+class PromotionEntity {
+    +Id : long
+    +Name : string
+    +Description : string
+    +BadgeText : string
+    +StartsAtUtc : DateTime
+    +EndsAtUtc : DateTime
+
+    +Products : List<ProductPromotionEntity>
+}
+
+class ProductPromotionEntity {
+    +ProductId : long
+    +PromotionId : long
+
+    +Product : ProductEntity
+    +Promotion : PromotionEntity
 }
 
 class StoreProductEntity {
@@ -360,6 +393,19 @@ class ProductRepository {
     +DeleteAsync(productId) : Task
 }
 
+class PromotionRepository {
+    -dbContext : SupermarketDbContext
+    -cacheRepository : ICacheRepository
+    +GetByIdAsync(promotionId) : Task<Promotion?>
+    +GetPromotionsAsync() : Task<IReadOnlyCollection<Promotion>>
+    +GetByProductIdAsync(productId) : Task<IReadOnlyCollection<Promotion>>
+    +AddAsync(promotion) : Task<Promotion>
+    +UpdateAsync(promotion) : Task
+    +DeleteAsync(promotionId) : Task
+    +GetProductIdsAsync(promotionId) : Task<IReadOnlyCollection<long>>
+    +ReplaceProductAssignmentsAsync(promotionId, productIds) : Task
+}
+
 class StoreProductRepository {
     -dbContext : SupermarketDbContext
     +GetStoreProductAsync(storeId, productId) : Task<StoreProduct?>
@@ -488,6 +534,8 @@ class FileDatabaseSnapshot {
     +Categories : List<Category>
     +Stores : List<Store>
     +Products : List<Product>
+    +Promotions : List<Promotion>
+    +ProductPromotions : List<FileProductPromotionAssignment>
     +StoreProducts : List<StoreProduct>
     +Carts : List<Cart>
     +CartItems : List<CartItem>
@@ -522,6 +570,15 @@ class FileStoreRepository {
 
 class FileProductRepository {
     -store : FileDatabaseStore
+}
+
+class FilePromotionRepository {
+    -store : FileDatabaseStore
+}
+
+class FileProductPromotionAssignment {
+    +ProductId : long
+    +PromotionId : long
 }
 
 class FileStoreProductRepository {
@@ -616,6 +673,7 @@ AddressRepository ..|> IAddressRepository
 CategoryRepository ..|> ICategoryRepository
 StoreRepository ..|> IStoreRepository
 ProductRepository ..|> IProductRepository
+PromotionRepository ..|> IPromotionRepository
 StoreProductRepository ..|> IStoreProductRepository
 CartRepository ..|> ICartRepository
 CartItemRepository ..|> ICartItemRepository
@@ -634,6 +692,7 @@ FileAddressRepository ..|> IAddressRepository
 FileCategoryRepository ..|> ICategoryRepository
 FileStoreRepository ..|> IStoreRepository
 FileProductRepository ..|> IProductRepository
+FilePromotionRepository ..|> IPromotionRepository
 FileStoreProductRepository ..|> IStoreProductRepository
 FileCartRepository ..|> ICartRepository
 FileCartItemRepository ..|> ICartItemRepository
@@ -654,6 +713,7 @@ AddressRepository ..> SupermarketDbContext : uses
 CategoryRepository ..> SupermarketDbContext : uses
 StoreRepository ..> SupermarketDbContext : uses
 ProductRepository ..> SupermarketDbContext : uses
+PromotionRepository ..> SupermarketDbContext : uses
 StoreProductRepository ..> SupermarketDbContext : uses
 CartRepository ..> SupermarketDbContext : uses
 CartItemRepository ..> SupermarketDbContext : uses
@@ -664,6 +724,7 @@ CourierRepository ..> SupermarketDbContext : uses
 ManagerRepository ..> SupermarketDbContext : uses
 EfTransactionManager ..> SupermarketDbContext : uses
 RedisCacheRepository ..> RedisConnection : uses
+PromotionRepository ..> ICacheRepository : uses
 SupermarketDatabaseInitializer ..> IDataAccessInitializer : delegates to
 EfDataAccessInitializer ..> SupermarketDbContext : uses
 FileDataAccessInitializer ..> FileDatabaseStore : uses
@@ -675,6 +736,7 @@ FileAddressRepository ..> FileDatabaseStore : uses
 FileCategoryRepository ..> FileDatabaseStore : uses
 FileStoreRepository ..> FileDatabaseStore : uses
 FileProductRepository ..> FileDatabaseStore : uses
+FilePromotionRepository ..> FileDatabaseStore : uses
 FileStoreProductRepository ..> FileDatabaseStore : uses
 FileCartRepository ..> FileDatabaseStore : uses
 FileCartItemRepository ..> FileDatabaseStore : uses
@@ -707,6 +769,7 @@ AddressRepository ..> EntityMapper : maps
 CategoryRepository ..> EntityMapper : maps
 StoreRepository ..> EntityMapper : maps
 ProductRepository ..> EntityMapper : maps
+PromotionRepository ..> EntityMapper : maps
 StoreProductRepository ..> EntityMapper : maps
 CartRepository ..> EntityMapper : maps
 CartItemRepository ..> EntityMapper : maps
@@ -722,6 +785,8 @@ AddressRepository ..> AddressEntity : uses
 CategoryRepository ..> CategoryEntity : uses
 StoreRepository ..> StoreEntity : uses
 ProductRepository ..> ProductEntity : uses
+PromotionRepository ..> PromotionEntity : uses
+PromotionRepository ..> ProductPromotionEntity : uses
 StoreProductRepository ..> StoreProductEntity : uses
 CartRepository ..> CartEntity : uses
 CartItemRepository ..> CartItemEntity : uses
@@ -740,6 +805,8 @@ UserEntity -- CourierEntity
 UserEntity -- ManagerEntity
 AddressEntity -- OrderEntity
 CategoryEntity -- ProductEntity
+ProductEntity -- ProductPromotionEntity
+PromotionEntity -- ProductPromotionEntity
 StoreEntity -- StoreProductEntity
 StoreEntity -- OrderEntity
 StoreEntity -- ManagerEntity

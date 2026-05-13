@@ -13,4 +13,6 @@ public sealed class ProductListItemViewModel
     public decimal FinalPrice { get; init; }
 
     public string Units { get; init; } = string.Empty;
+
+    public IReadOnlyCollection<PromotionBadgeViewModel> ActivePromotions { get; init; } = Array.Empty<PromotionBadgeViewModel>();
 }

@@ -13,6 +13,7 @@ public sealed class CatalogManagementController : ActorAwareControllerBase
     private readonly ICategoryService _categoryService;
     private readonly ILogger<CatalogManagementController> _logger;
     private readonly IProductService _productService;
+    private readonly IPromotionService _promotionService;
     private readonly IReviewService _reviewService;
     private readonly IUserService _userService;
 
@@ -20,6 +21,7 @@ public sealed class CatalogManagementController : ActorAwareControllerBase
         ICategoryService categoryService,
         ILogger<CatalogManagementController> logger,
         IProductService productService,
+        IPromotionService promotionService,
         IReviewService reviewService,
         IStaffService staffService,
         IUserService userService)
@@ -28,6 +30,7 @@ public sealed class CatalogManagementController : ActorAwareControllerBase
         _categoryService = categoryService;
         _logger = logger;
         _productService = productService;
+        _promotionService = promotionService;
         _reviewService = reviewService;
         _userService = userService;
     }
@@ -129,6 +132,90 @@ public sealed class CatalogManagementController : ActorAwareControllerBase
         }
 
         return View(await BuildReviewsPageAsync(query, productId, cancellationToken));
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Promotions(string? productQuery, long? editId, CancellationToken cancellationToken)
+    {
+        if (!CanManageCatalog())
+        {
+            return Forbid();
+        }
+
+        return View(await BuildPromotionsPageAsync(new PromotionEditViewModel(), productQuery, editId, cancellationToken));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SavePromotion(
+        [Bind(Prefix = "EditForm")] PromotionEditViewModel model,
+        string? productQuery,
+        CancellationToken cancellationToken)
+    {
+        if (!CanManageCatalog())
+        {
+            return Forbid();
+        }
+
+        if (!ModelState.IsValid)
+        {
+            return View("Promotions", await BuildPromotionsPageAsync(model, productQuery, model.Id > 0 ? model.Id : null, cancellationToken));
+        }
+
+        try
+        {
+            var promotion = new Promotion
+            {
+                Id = model.Id,
+                Name = model.Name,
+                Description = model.Description,
+                BadgeText = model.BadgeText,
+                StartsAtUtc = NormalizeToUtc(model.StartsAtLocal),
+                EndsAtUtc = NormalizeToUtc(model.EndsAtLocal)
+            };
+
+            if (model.Id == 0)
+            {
+                await _promotionService.CreatePromotionAsync(promotion, model.SelectedProductIds, cancellationToken);
+                TempData["SuccessMessage"] = "Акция создана.";
+            }
+            else
+            {
+                await _promotionService.UpdatePromotionAsync(promotion, model.SelectedProductIds, cancellationToken);
+                TempData["SuccessMessage"] = "Акция обновлена.";
+            }
+        }
+        catch (DomainException exception)
+        {
+            _logger.LogWarning(exception, "Promotion save failed. PromotionId={PromotionId}", model.Id);
+            ModelState.AddModelError(string.Empty, exception.Message);
+            return View("Promotions", await BuildPromotionsPageAsync(model, productQuery, model.Id > 0 ? model.Id : null, cancellationToken));
+        }
+
+        return RedirectToAction(nameof(Promotions));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeletePromotion(long id, CancellationToken cancellationToken)
+    {
+        if (!CanManageCatalog())
+        {
+            return Forbid();
+        }
+
+        try
+        {
+            await _promotionService.DeletePromotionAsync(id, cancellationToken);
+            TempData["SuccessMessage"] = "Акция удалена.";
+        }
+        catch (DomainException exception)
+        {
+            _logger.LogWarning(exception, "Promotion delete failed. PromotionId={PromotionId}", id);
+            TempData["SuccessMessage"] = exception.Message;
+        }
+
+        return RedirectToAction(nameof(Promotions));
     }
 
     [HttpPost]
@@ -320,4 +407,83 @@ public sealed class CatalogManagementController : ActorAwareControllerBase
             };
         }
     }
+
+    private async Task<PromotionManagementPageViewModel> BuildPromotionsPageAsync(
+        PromotionEditViewModel editForm,
+        string? productQuery,
+        long? editId,
+        CancellationToken cancellationToken)
+    {
+        var categories = await _categoryService.GetCategoriesAsync(cancellationToken);
+        var categoriesById = categories.ToDictionary(x => x.Id);
+        var normalizedProductQuery = string.IsNullOrWhiteSpace(productQuery) ? null : productQuery.Trim();
+        IReadOnlyCollection<Product> products = string.IsNullOrWhiteSpace(normalizedProductQuery)
+            ? await _productService.GetProductsAsync(1, 100, cancellationToken)
+            : await _productService.SearchProductsAsync(normalizedProductQuery, 100, cancellationToken);
+
+        if (editId.HasValue && editId.Value > 0)
+        {
+            var promotion = await _promotionService.GetPromotionByIdAsync(editId.Value, cancellationToken);
+            var promotionProducts = await _promotionService.GetPromotionProductsAsync(editId.Value, cancellationToken);
+            editForm = new PromotionEditViewModel
+            {
+                Id = promotion.Id,
+                Name = promotion.Name,
+                Description = promotion.Description,
+                BadgeText = promotion.BadgeText,
+                StartsAtLocal = promotion.StartsAtUtc.ToLocalTime(),
+                EndsAtLocal = promotion.EndsAtUtc.ToLocalTime(),
+                SelectedProductIds = promotionProducts.Select(x => x.Id).ToList()
+            };
+        }
+
+        var promotions = await _promotionService.GetPromotionsAsync(cancellationToken);
+        var promotionList = new List<PromotionListItemViewModel>(promotions.Count);
+        foreach (var promotion in promotions.OrderByDescending(x => x.StartsAtUtc).ThenBy(x => x.Name))
+        {
+            var promotionProducts = await _promotionService.GetPromotionProductsAsync(promotion.Id, cancellationToken);
+            promotionList.Add(new PromotionListItemViewModel
+            {
+                Id = promotion.Id,
+                Name = promotion.Name,
+                Description = promotion.Description,
+                BadgeText = promotion.BadgeText,
+                StartsAtUtc = promotion.StartsAtUtc,
+                EndsAtUtc = promotion.EndsAtUtc,
+                ProductCount = promotionProducts.Count,
+                IsActiveNow = promotion.IsActiveAt(DateTime.UtcNow)
+            });
+        }
+
+        return new PromotionManagementPageViewModel
+        {
+            ProductQuery = normalizedProductQuery,
+            IsEditing = editForm.Id > 0,
+            EditingPromotionName = editForm.Id > 0 ? editForm.Name : null,
+            ProductOptions = products
+                .OrderBy(x => x.Name)
+                .Select(x => new ProductCatalogItemViewModel
+                {
+                    Id = x.Id,
+                    CategoryId = x.CategoryId,
+                    CategoryName = categoriesById.TryGetValue(x.CategoryId, out var category) ? category.Name : $"#{x.CategoryId}",
+                    Name = x.Name,
+                    Price = x.Price,
+                    Discount = x.Discount,
+                    FinalPrice = x.EffectivePrice,
+                    Units = x.Units
+                })
+                .ToArray(),
+            Promotions = promotionList,
+            EditForm = editForm
+        };
+    }
+
+    private static DateTime NormalizeToUtc(DateTime value) =>
+        value.Kind switch
+        {
+            DateTimeKind.Utc => value,
+            DateTimeKind.Local => value.ToUniversalTime(),
+            _ => DateTime.SpecifyKind(value, DateTimeKind.Local).ToUniversalTime()
+        };
 }

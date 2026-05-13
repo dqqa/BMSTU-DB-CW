@@ -25,6 +25,15 @@
         <article class="product-card">
             <div class="product-card__body">
                 <h2>@product.Name</h2>
+                @if (product.ActivePromotions.Count > 0)
+                {
+                    <div class="price-block">
+                        @foreach (var promotion in product.ActivePromotions)
+                        {
+                            <span class="badge" title="@promotion.Name">@promotion.BadgeText</span>
+                        }
+                    </div>
+                }
                 @* <div class="product-meta">Единица: @DisplayFormats.NormalizeUnit(product.Units)</div> *@
                 @if (product.Discount > 0)
                 {

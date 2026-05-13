@@ -16,6 +16,8 @@ public sealed class ProductDetailsViewModel
 
     public double AverageRating { get; init; }
 
+    public IReadOnlyCollection<PromotionBadgeViewModel> ActivePromotions { get; init; } = Array.Empty<PromotionBadgeViewModel>();
+
     public IReadOnlyCollection<ProductReviewViewModel> Reviews { get; init; } = Array.Empty<ProductReviewViewModel>();
 
     public bool CanManageOwnReview { get; init; }

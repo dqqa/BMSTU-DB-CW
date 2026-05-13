@@ -2,6 +2,7 @@ using System.Text;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
+using Supermarket.Infrastructure.DataAccess.Services;
 using Supermarket.Infrastructure.DependencyInjection;
 using Supermarket.Infrastructure.Logging;
 using Supermarket.WebUI.Configuration;
@@ -69,6 +70,12 @@ builder.Services.AddAuthorization();
 builder.Services.AddControllersWithViews();
 
 var app = builder.Build();
+
+using (var scope = app.Services.CreateScope())
+{
+    var databaseInitializer = scope.ServiceProvider.GetRequiredService<SupermarketDatabaseInitializer>();
+    await databaseInitializer.InitializeAsync();
+}
 
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())

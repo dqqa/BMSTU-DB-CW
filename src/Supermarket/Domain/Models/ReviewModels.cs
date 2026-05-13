@@ -12,6 +12,13 @@ public sealed record ProductReviewDto(
     int Rating,
     DateTime CreatedAtUtc);
 
+public sealed record ProductPromotionDto(
+    long PromotionId,
+    string Name,
+    string BadgeText,
+    DateTime StartsAtUtc,
+    DateTime EndsAtUtc);
+
 public sealed record ProductDetailsDto(
     long ProductId,
     string Name,
@@ -19,4 +26,5 @@ public sealed record ProductDetailsDto(
     decimal Discount,
     decimal FinalPrice,
     double AverageRating,
+    IReadOnlyCollection<ProductPromotionDto> Promotions,
     IReadOnlyCollection<ProductReviewDto> Reviews);

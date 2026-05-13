@@ -546,6 +546,81 @@ internal sealed class InMemoryCategoryRepository : ICategoryRepository
     }
 }
 
+internal sealed class InMemoryPromotionRepository : IPromotionRepository
+{
+    private readonly Dictionary<long, Promotion> _promotions;
+    private readonly Dictionary<long, HashSet<long>> _productIdsByPromotionId;
+
+    public InMemoryPromotionRepository(
+        IEnumerable<Promotion>? promotions = null,
+        IReadOnlyDictionary<long, IReadOnlyCollection<long>>? productIdsByPromotionId = null)
+    {
+        _promotions = (promotions ?? []).ToDictionary(x => x.Id);
+        _productIdsByPromotionId = productIdsByPromotionId?.ToDictionary(
+            x => x.Key,
+            x => x.Value.ToHashSet()) ?? [];
+    }
+
+    public Task<Promotion?> GetByIdAsync(long promotionId, CancellationToken cancellationToken = default) =>
+        Task.FromResult(_promotions.GetValueOrDefault(promotionId));
+
+    public Task<IReadOnlyCollection<Promotion>> GetPromotionsAsync(CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyCollection<Promotion>>(_promotions.Values.OrderBy(x => x.Id).ToArray());
+
+    public Task<IReadOnlyCollection<Promotion>> GetByProductIdAsync(
+        long productId,
+        CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyCollection<Promotion>>(
+            _productIdsByPromotionId
+                .Where(x => x.Value.Contains(productId) && _promotions.ContainsKey(x.Key))
+                .Select(x => _promotions[x.Key])
+                .OrderBy(x => x.Id)
+                .ToArray());
+
+    public Task<Promotion> AddAsync(Promotion promotion, CancellationToken cancellationToken = default)
+    {
+        if (promotion.Id == 0)
+        {
+            promotion.Id = _promotions.Count == 0 ? 1 : _promotions.Keys.Max() + 1;
+        }
+
+        _promotions[promotion.Id] = promotion;
+        _productIdsByPromotionId.TryAdd(promotion.Id, []);
+        return Task.FromResult(promotion);
+    }
+
+    public Task UpdateAsync(Promotion promotion, CancellationToken cancellationToken = default)
+    {
+        _promotions[promotion.Id] = promotion;
+        _productIdsByPromotionId.TryAdd(promotion.Id, []);
+        return Task.CompletedTask;
+    }
+
+    public Task DeleteAsync(long promotionId, CancellationToken cancellationToken = default)
+    {
+        _promotions.Remove(promotionId);
+        _productIdsByPromotionId.Remove(promotionId);
+        return Task.CompletedTask;
+    }
+
+    public Task<IReadOnlyCollection<long>> GetProductIdsAsync(
+        long promotionId,
+        CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyCollection<long>>(
+            _productIdsByPromotionId.TryGetValue(promotionId, out var productIds)
+                ? productIds.OrderBy(x => x).ToArray()
+                : Array.Empty<long>());
+
+    public Task ReplaceProductAssignmentsAsync(
+        long promotionId,
+        IReadOnlyCollection<long> productIds,
+        CancellationToken cancellationToken = default)
+    {
+        _productIdsByPromotionId[promotionId] = productIds.ToHashSet();
+        return Task.CompletedTask;
+    }
+}
+
 internal sealed class InMemoryCourierRepository : ICourierRepository
 {
     private readonly Dictionary<long, Courier> _couriers;

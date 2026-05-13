@@ -72,6 +72,18 @@ class Product {
     +Units : string
     +Discount : decimal
     +EffectivePrice : decimal
+    +Promotions : List<Promotion>
+    +HasActivePromotion(utcNow) : bool
+}
+
+class Promotion {
+    +Id : long
+    +Name : string
+    +Description : string
+    +BadgeText : string
+    +StartsAtUtc : DateTime
+    +EndsAtUtc : DateTime
+    +IsActiveAt(utcNow) : bool
 }
 
 class StoreProduct {
@@ -186,9 +198,19 @@ interface IProductService {
     +GetProductsAsync(page, pageSize) : Task<IReadOnlyCollection<Product>>
     +GetProductsByCategoryAsync(categoryId) : Task<IReadOnlyCollection<Product>>
     +SearchProductsAsync(query, limit) : Task<IReadOnlyCollection<Product>>
+    +SearchProductsAsync(query, page, pageSize) : Task<IReadOnlyCollection<Product>>
     +CreateProductAsync(product) : Task<Product>
     +UpdateProductAsync(product) : Task<Product>
     +DeleteProductAsync(productId) : Task
+}
+
+interface IPromotionService {
+    +GetPromotionByIdAsync(promotionId) : Task<Promotion>
+    +GetPromotionsAsync() : Task<IReadOnlyCollection<Promotion>>
+    +CreatePromotionAsync(promotion, productIds) : Task<Promotion>
+    +UpdatePromotionAsync(promotion, productIds) : Task<Promotion>
+    +DeletePromotionAsync(promotionId) : Task
+    +GetPromotionProductsAsync(promotionId) : Task<IReadOnlyCollection<Product>>
 }
 
 interface IOrderService {
@@ -262,13 +284,27 @@ class StoreService {
 class ProductService {
     -_productRepository : IProductRepository
     -_categoryRepository : ICategoryRepository
+    -_clock : IClock
     +GetProductByIdAsync(productId) : Task<Product>
     +GetProductsAsync(page, pageSize) : Task<IReadOnlyCollection<Product>>
     +GetProductsByCategoryAsync(categoryId) : Task<IReadOnlyCollection<Product>>
     +SearchProductsAsync(query, limit) : Task<IReadOnlyCollection<Product>>
+    +SearchProductsAsync(query, page, pageSize) : Task<IReadOnlyCollection<Product>>
     +CreateProductAsync(product) : Task<Product>
     +UpdateProductAsync(product) : Task<Product>
     +DeleteProductAsync(productId) : Task
+}
+
+class PromotionService {
+    -_clock : IClock
+    -_productRepository : IProductRepository
+    -_promotionRepository : IPromotionRepository
+    +GetPromotionByIdAsync(promotionId) : Task<Promotion>
+    +GetPromotionsAsync() : Task<IReadOnlyCollection<Promotion>>
+    +CreatePromotionAsync(promotion, productIds) : Task<Promotion>
+    +UpdatePromotionAsync(promotion, productIds) : Task<Promotion>
+    +DeletePromotionAsync(promotionId) : Task
+    +GetPromotionProductsAsync(promotionId) : Task<IReadOnlyCollection<Product>>
 }
 
 class OrderService {
@@ -395,6 +431,15 @@ class ProductDetailsDto {
     +Discount : decimal
     +FinalPrice : decimal
     +AverageRating : double
+    +Promotions : IReadOnlyCollection<ProductPromotionDto>
+}
+
+class ProductPromotionDto {
+    +PromotionId : long
+    +Name : string
+    +BadgeText : string
+    +StartsAtUtc : DateTime
+    +EndsAtUtc : DateTime
 }
 
 ' Impl -> Interface
@@ -403,6 +448,7 @@ AuthService ..|> IAuthService
 UserService ..|> IUserService
 StoreService ..|> IStoreService
 ProductService ..|> IProductService
+PromotionService ..|> IPromotionService
 OrderService ..|> IOrderService
 CartService ..|> ICartService
 ReviewService ..|> IReviewService
@@ -418,6 +464,10 @@ UserService --> IPasswordHasher : зависит от
 StoreService --> Store : использует
 ProductService --> Product : использует
 ProductService --> Category : использует
+ProductService --> IClock : зависит от
+PromotionService --> Promotion : использует
+PromotionService --> Product : использует
+PromotionService --> IClock : зависит от
 OrderService --> Order : использует
 OrderService --> OrderItem : использует
 OrderService --> Cart : использует
@@ -447,6 +497,7 @@ User -- Order
 User -- Review
 Address -- Order
 Category -- Product
+Product -- Promotion
 Store -- StoreProduct
 Store -- Order
 Store -- Manager
@@ -468,6 +519,7 @@ OrderService --> AvailableStoreDto : возвращает
 OrderService --> OrderDto : возвращает
 ReviewService --> CreateReviewRequest : принимает
 ReviewService --> ProductDetailsDto : возвращает
+ReviewService --> ProductPromotionDto : возвращает
 
 ' Entity -> Enum
 

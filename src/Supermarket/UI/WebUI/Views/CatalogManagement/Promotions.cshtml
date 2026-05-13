@@ -1,0 +1,122 @@
+@model Supermarket.WebUI.Models.Management.PromotionManagementPageViewModel
+@{
+    ViewData["Title"] = "Управление акциями";
+}
+
+<section class="catalog-header">
+    <div>
+        <h1>Управление акциями</h1>
+        <p class="muted">Создание акций, привязка товаров и приоритетный показ в каталоге.</p>
+    </div>
+    <a asp-controller="Catalog" asp-action="Index" class="button button--ghost">Каталог</a>
+</section>
+
+<section class="auth-card auth-card--wide">
+    <h2>@(Model.IsEditing ? $"Редактирование акции: {Model.EditingPromotionName}" : "Новая акция")</h2>
+    <form asp-action="SavePromotion" method="post" class="form-grid">
+        @Html.AntiForgeryToken()
+        <input asp-for="EditForm.Id" type="hidden" />
+        <div asp-validation-summary="ModelOnly" class="validation"></div>
+
+        <label asp-for="EditForm.Name"></label>
+        <input asp-for="EditForm.Name" class="input" />
+        <span asp-validation-for="EditForm.Name" class="validation"></span>
+
+        <label asp-for="EditForm.BadgeText"></label>
+        <input asp-for="EditForm.BadgeText" class="input" />
+        <span asp-validation-for="EditForm.BadgeText" class="validation"></span>
+
+        <label asp-for="EditForm.Description"></label>
+        <textarea asp-for="EditForm.Description" class="input textarea"></textarea>
+        <span asp-validation-for="EditForm.Description" class="validation"></span>
+
+        <label asp-for="EditForm.StartsAtLocal"></label>
+        <input asp-for="EditForm.StartsAtLocal" class="input" type="datetime-local" />
+
+        <label asp-for="EditForm.EndsAtLocal"></label>
+        <input asp-for="EditForm.EndsAtLocal" class="input" type="datetime-local" />
+
+        <h3>Товары акции</h3>
+        <div class="review-list">
+            @foreach (var product in Model.ProductOptions)
+            {
+                <label class="details-card">
+                    <input
+                        type="checkbox"
+                        name="EditForm.SelectedProductIds"
+                        value="@product.Id"
+                        @(Model.EditForm.SelectedProductIds.Contains(product.Id) ? "checked" : null) />
+                    <strong>@product.Name</strong>
+                    <span class="muted">@product.CategoryName</span>
+                    <span class="muted">@DisplayFormats.FormatMoney(product.FinalPrice)</span>
+                </label>
+            }
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="button button--primary">@(Model.IsEditing ? "Сохранить изменения" : "Создать акцию")</button>
+            @if (Model.IsEditing)
+            {
+                <a asp-action="Promotions" asp-route-productQuery="@Model.ProductQuery" class="button button--ghost">Сбросить редактирование</a>
+            }
+        </div>
+    </form>
+</section>
+
+<section class="auth-card auth-card--wide">
+    <h2>Поиск товаров для акции</h2>
+    <form method="get" class="form-grid">
+        <label for="productQuery">Название товара</label>
+        <input id="productQuery" name="productQuery" value="@Model.ProductQuery" class="input" placeholder="Например, молоко" />
+        <div class="form-actions">
+            <button type="submit" class="button button--primary">Найти товары</button>
+            <a asp-action="Promotions" class="button button--ghost">Показать последние</a>
+        </div>
+    </form>
+</section>
+
+@if (Model.Promotions.Count == 0)
+{
+    <div class="empty-state">Акции пока не созданы.</div>
+}
+else
+{
+    <section class="catalog-header">
+        <div>
+            <h2>Текущие акции</h2>
+            <p class="muted">Управление уже созданными акциями.</p>
+        </div>
+    </section>
+
+    <div class="review-list">
+        @foreach (var promotion in Model.Promotions)
+        {
+            <article class="details-card">
+                <div class="review-card__meta">
+                    <span>@promotion.Name</span>
+                    <span>@promotion.BadgeText</span>
+                    <span>@(promotion.IsActiveNow ? "Активна" : "Неактивна")</span>
+                </div>
+
+                <div class="details-summary">
+                    <div><strong>Описание:</strong> @promotion.Description</div>
+                    <div><strong>Период:</strong> @promotion.StartsAtUtc.ToLocalTime().ToString("g") - @promotion.EndsAtUtc.ToLocalTime().ToString("g")</div>
+                    <div><strong>Товаров в акции:</strong> @promotion.ProductCount</div>
+                </div>
+
+                <div class="form-actions">
+                    <a asp-action="Promotions" asp-route-editId="@promotion.Id" asp-route-productQuery="@Model.ProductQuery" class="button button--primary">Редактировать</a>
+                    <form asp-action="DeletePromotion" method="post" class="inline-form">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@promotion.Id" />
+                        <button type="submit" class="button">Удалить</button>
+                    </form>
+                </div>
+            </article>
+        }
+    </div>
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

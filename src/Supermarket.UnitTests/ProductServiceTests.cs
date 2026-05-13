@@ -7,6 +7,11 @@ namespace Supermarket.UnitTests;
 
 public sealed class ProductServiceTests
 {
+    private static readonly FakeClock Clock = new()
+    {
+        UtcNow = new DateTime(2026, 5, 13, 12, 0, 0, DateTimeKind.Utc)
+    };
+
     [Fact]
     public async Task GetProductByIdAsync_ReturnsProduct()
     {
@@ -32,7 +37,7 @@ public sealed class ProductServiceTests
         var result = await service.GetProductsAsync(2, 1);
 
         var product = Assert.Single(result);
-        Assert.Equal(2, product.Id);
+        Assert.Equal(1, product.Id);
     }
 
     [Fact]
@@ -65,6 +70,70 @@ public sealed class ProductServiceTests
 
         var product = Assert.Single(result);
         Assert.Equal(1, product.Id);
+    }
+
+    [Fact]
+    public async Task GetProductsAsync_ReturnsActivePromotionProductsFirst()
+    {
+        var promotion = new Promotion
+        {
+            Id = 1,
+            Name = "Весенняя акция",
+            Description = "Показывать первым",
+            BadgeText = "Акция",
+            StartsAtUtc = Clock.UtcNow.AddDays(-1),
+            EndsAtUtc = Clock.UtcNow.AddDays(1)
+        };
+
+        var service = CreateService(
+            [new Category { Id = 1, Name = "Milk" }],
+            [
+                new Product { Id = 1, CategoryId = 1, Name = "Кефир", Price = 80m },
+                new Product
+                {
+                    Id = 2,
+                    CategoryId = 1,
+                    Name = "Молоко",
+                    Price = 100m,
+                    Promotions = [promotion]
+                }
+            ]);
+
+        var result = await service.GetProductsAsync(1, 10);
+
+        Assert.Equal(2, result.First().Id);
+    }
+
+    [Fact]
+    public async Task SearchProductsAsync_ReturnsActivePromotionProductsFirst()
+    {
+        var promotion = new Promotion
+        {
+            Id = 1,
+            Name = "Весенняя акция",
+            Description = "Показывать первым",
+            BadgeText = "Акция",
+            StartsAtUtc = Clock.UtcNow.AddDays(-1),
+            EndsAtUtc = Clock.UtcNow.AddDays(1)
+        };
+
+        var service = CreateService(
+            [new Category { Id = 1, Name = "Milk" }],
+            [
+                new Product { Id = 1, CategoryId = 1, Name = "Молоко Домашнее", Price = 95m },
+                new Product
+                {
+                    Id = 2,
+                    CategoryId = 1,
+                    Name = "Молоко Отборное",
+                    Price = 100m,
+                    Promotions = [promotion]
+                }
+            ]);
+
+        var result = await service.SearchProductsAsync("молоко", 10);
+
+        Assert.Equal(2, result.First().Id);
     }
 
     [Fact]
@@ -102,5 +171,5 @@ public sealed class ProductServiceTests
     }
 
     private static ProductService CreateService(IEnumerable<Category> categories, IEnumerable<Product> products) =>
-        new(new InMemoryCategoryRepository(categories), new InMemoryProductRepository(products));
+        new(new InMemoryCategoryRepository(categories), Clock, new InMemoryProductRepository(products));
 }
