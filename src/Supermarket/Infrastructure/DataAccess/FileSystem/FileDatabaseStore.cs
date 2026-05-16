@@ -173,6 +173,7 @@ internal sealed class FileDatabaseStore
         await using var stream = File.OpenRead(_dataFilePath);
         _snapshot = await JsonSerializer.DeserializeAsync<FileDatabaseSnapshot>(stream, JsonOptions, cancellationToken)
             ?? new FileDatabaseSnapshot();
+        NormalizeSnapshot(_snapshot);
         return _snapshot;
     }
 
@@ -196,5 +197,46 @@ internal sealed class FileDatabaseStore
         }
 
         File.Move(tempPath, _dataFilePath);
+    }
+
+    private static void NormalizeSnapshot(FileDatabaseSnapshot snapshot)
+    {
+        snapshot.Users ??= [];
+        snapshot.Addresses ??= [];
+        snapshot.Categories ??= [];
+        snapshot.Stores ??= [];
+        snapshot.Products ??= [];
+        snapshot.Promotions ??= [];
+        snapshot.ProductPromotions ??= [];
+        snapshot.StoreProducts ??= [];
+        snapshot.Carts ??= [];
+        snapshot.CartItems ??= [];
+        snapshot.Orders ??= [];
+        snapshot.OrderItems ??= [];
+        snapshot.Reviews ??= [];
+        snapshot.Couriers ??= [];
+        snapshot.Managers ??= [];
+
+        snapshot.NextUserId = NormalizeNextId(snapshot.NextUserId, snapshot.Users.Select(x => x.Id));
+        snapshot.NextAddressId = NormalizeNextId(snapshot.NextAddressId, snapshot.Addresses.Select(x => x.Id));
+        snapshot.NextCategoryId = NormalizeNextId(snapshot.NextCategoryId, snapshot.Categories.Select(x => x.Id));
+        snapshot.NextStoreId = NormalizeNextId(snapshot.NextStoreId, snapshot.Stores.Select(x => x.Id));
+        snapshot.NextProductId = NormalizeNextId(snapshot.NextProductId, snapshot.Products.Select(x => x.Id));
+        snapshot.NextPromotionId = NormalizeNextId(snapshot.NextPromotionId, snapshot.Promotions.Select(x => x.Id));
+        snapshot.NextCartId = NormalizeNextId(snapshot.NextCartId, snapshot.Carts.Select(x => x.Id));
+        snapshot.NextCartItemId = NormalizeNextId(snapshot.NextCartItemId, snapshot.CartItems.Select(x => x.Id));
+        snapshot.NextOrderId = NormalizeNextId(snapshot.NextOrderId, snapshot.Orders.Select(x => x.Id));
+        snapshot.NextOrderItemId = NormalizeNextId(snapshot.NextOrderItemId, snapshot.OrderItems.Select(x => x.Id));
+        snapshot.NextReviewId = NormalizeNextId(snapshot.NextReviewId, snapshot.Reviews.Select(x => x.Id));
+        snapshot.NextCourierId = NormalizeNextId(snapshot.NextCourierId, snapshot.Couriers.Select(x => x.Id));
+        snapshot.NextManagerId = NormalizeNextId(snapshot.NextManagerId, snapshot.Managers.Select(x => x.Id));
+    }
+
+    private static long NormalizeNextId(long currentNextId, IEnumerable<long> existingIds)
+    {
+        var normalizedCurrent = currentNextId <= 0 ? 1 : currentNextId;
+        var maxExistingId = existingIds.DefaultIfEmpty(0).Max();
+        var minSafeNextId = maxExistingId + 1;
+        return Math.Max(normalizedCurrent, minSafeNextId);
     }
 }

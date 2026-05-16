@@ -4,6 +4,15 @@
 /.codex
 /.agents
 /docs/vendor/*
+sources/*
+third-party/*
+*.aux
+*.log
+*.out
+*.toc
+report.synctex.gz
+build/
+info/
 
 drafts/*
 lab_tasks/*

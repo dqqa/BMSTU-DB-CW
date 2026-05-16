@@ -37,7 +37,7 @@ public sealed class ProductServiceTests
         var result = await service.GetProductsAsync(2, 1);
 
         var product = Assert.Single(result);
-        Assert.Equal(1, product.Id);
+        Assert.Equal(2, product.Id);
     }
 
     [Fact]

@@ -156,6 +156,5 @@ public sealed class ProductService : IProductService
     private IOrderedEnumerable<Product> SortCatalogProducts(IEnumerable<Product> products) =>
         products
             .OrderByDescending(x => x.HasActivePromotion(_clock.UtcNow))
-            .ThenBy(x => x.Name)
             .ThenBy(x => x.Id);
 }
