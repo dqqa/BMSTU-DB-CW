@@ -1,0 +1,31 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+
+title Система управления сетью супермаркетов. Уровень L3
+
+top to bottom direction
+
+Person(actor, "Пользователь / Гость / Менеджер / Администратор / Курьер", "Любой актор системы")
+
+System_Boundary(supermarket, "Веб-приложение") {
+    Component(ui, "UI", "", "Рендерит HTML-страницы")
+
+    Component(controllers, "Controllers", "Controllers + DTOs", "Принимает HTTP-запросы, вызывает бизнес-логику")
+
+    Component(domain, "Domain", "Services + Entities + IRepository", "Доменные сущности, бизнес-логика, интерфейсы репозиториев")
+
+    Component(dataaccess, "DataAccess", "Repositories + ORM Entities", "Реализует интерфейсы репозиториев")
+}
+
+ContainerDb(database, "База данных", "", "Основное хранилище данных")
+ContainerDb(cache, "Кеш", "", "Товары, отзывы, корзины пользователей")
+
+Rel(actor, ui, "Использует", "HTTP")
+Rel(ui, controllers, "Зависит от")
+Rel(controllers, domain, "Зависит от")
+Rel(dataaccess, domain, "Зависит от")
+Rel(dataaccess, database, "Зависит от")
+Rel(dataaccess, cache, "Зависит от")
+
+
+@enduml

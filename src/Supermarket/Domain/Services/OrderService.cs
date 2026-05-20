@@ -149,7 +149,10 @@ public sealed class OrderService : IOrderService
             };
 
             var savedOrder = await _orderRepository.AddAsync(order, token);
-            savedOrder.Items = await PersistOrderItemsAsync(savedOrder, token);
+            savedOrder.Items = await PersistOrderItemsAsync(
+                savedOrder.Id,
+                order.Items,
+                token);
 
             await _storeProductRepository.DecreaseQuantitiesAsync(
                 savedOrder.StoreId,
@@ -288,13 +291,16 @@ public sealed class OrderService : IOrderService
         return result;
     }
 
-    private async Task<List<OrderItem>> PersistOrderItemsAsync(Order order, CancellationToken cancellationToken)
+    private async Task<List<OrderItem>> PersistOrderItemsAsync(
+        long orderId,
+        IReadOnlyCollection<OrderItem> items,
+        CancellationToken cancellationToken)
     {
-        var persistedItems = new List<OrderItem>(order.Items.Count);
+        var persistedItems = new List<OrderItem>(items.Count);
 
-        foreach (var item in order.Items)
+        foreach (var item in items)
         {
-            item.OrderId = order.Id;
+            item.OrderId = orderId;
             persistedItems.Add(await _orderItemRepository.AddAsync(item, cancellationToken));
         }
 
@@ -323,7 +329,7 @@ public sealed class OrderService : IOrderService
         {
             OrderStatus.Pending => nextStatus is OrderStatus.Confirmed or OrderStatus.Cancelled,
             OrderStatus.Confirmed => nextStatus is OrderStatus.Preparing or OrderStatus.Cancelled,
-            OrderStatus.Preparing => nextStatus is OrderStatus.OutForDelivery or OrderStatus.Cancelled,
+            OrderStatus.Preparing => nextStatus is OrderStatus.OutForDelivery or OrderStatus.Delivered or OrderStatus.Cancelled,
             OrderStatus.OutForDelivery => nextStatus == OrderStatus.Delivered,
             _ => false
         };

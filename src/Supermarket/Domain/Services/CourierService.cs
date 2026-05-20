@@ -108,13 +108,14 @@ public sealed class CourierService : ICourierService
     public async Task<IReadOnlyCollection<DeliveryOrderDto>> GetAvailableDeliveryOrdersAsync(
         CancellationToken cancellationToken = default)
     {
-        var orders = await LoadOrdersAcrossAllStoresAsync(cancellationToken);
-        var availableOrders = orders
-            .Where(x => x.DeliveryType == DeliveryType.Courier)
-            .Where(x => x.Status is OrderStatus.Confirmed or OrderStatus.Preparing)
+        var availableOrders = (await _orderRepository.GetByDeliveryTypeAndStatusesAsync(
+                DeliveryType.Courier,
+                [OrderStatus.Confirmed, OrderStatus.Preparing],
+                cancellationToken))
             .OrderByDescending(x => x.CreatedAtUtc)
             .ToArray();
 
+        await LoadOrderItemsAsync(availableOrders, cancellationToken);
         return await MapDeliveryOrdersAsync(availableOrders, cancellationToken);
     }
 
@@ -124,13 +125,14 @@ public sealed class CourierService : ICourierService
     {
         _ = await GetCourierByIdAsync(courierId, cancellationToken);
 
-        var orders = await LoadOrdersAcrossAllStoresAsync(cancellationToken);
-        var activeOrders = orders
-            .Where(x => x.DeliveryType == DeliveryType.Courier)
-            .Where(x => x.CourierId == courierId && x.Status == OrderStatus.OutForDelivery)
+        var activeOrders = (await _orderRepository.GetByCourierIdAndStatusesAsync(
+                courierId,
+                [OrderStatus.OutForDelivery],
+                cancellationToken))
             .OrderByDescending(x => x.CreatedAtUtc)
             .ToArray();
 
+        await LoadOrderItemsAsync(activeOrders, cancellationToken);
         return await MapDeliveryOrdersAsync(activeOrders, cancellationToken);
     }
 
@@ -143,23 +145,24 @@ public sealed class CourierService : ICourierService
         return order;
     }
 
-    private async Task<IReadOnlyCollection<Order>> LoadOrdersAcrossAllStoresAsync(CancellationToken cancellationToken)
+    private async Task LoadOrderItemsAsync(IReadOnlyCollection<Order> orders, CancellationToken cancellationToken)
     {
-        var stores = await _storeRepository.GetAllAsync(cancellationToken);
-        var orders = new List<Order>();
-
-        foreach (var store in stores)
+        if (orders.Count == 0)
         {
-            var storeOrders = await _orderRepository.GetByStoreIdAsync(store.Id, cancellationToken);
-            foreach (var order in storeOrders)
-            {
-                order.Items = (await _orderItemRepository.GetByOrderIdAsync(order.Id, cancellationToken)).ToList();
-            }
-
-            orders.AddRange(storeOrders);
+            return;
         }
 
-        return orders;
+        var items = await _orderItemRepository.GetByOrderIdsAsync(orders.Select(x => x.Id).ToArray(), cancellationToken);
+        var itemsByOrderId = items
+            .GroupBy(x => x.OrderId)
+            .ToDictionary(x => x.Key, x => (IReadOnlyCollection<OrderItem>)x.OrderBy(item => item.Id).ToArray());
+
+        foreach (var order in orders)
+        {
+            order.Items = itemsByOrderId.TryGetValue(order.Id, out var orderItems)
+                ? orderItems.ToList()
+                : [];
+        }
     }
 
     private async Task<IReadOnlyCollection<DeliveryOrderDto>> MapDeliveryOrdersAsync(

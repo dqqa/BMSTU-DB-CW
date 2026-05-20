@@ -1,0 +1,85 @@
+@startuml
+title Оформление заказа с использованием кеша
+
+skinparam backgroundColor white
+skinparam participantPadding 10
+skinparam boxPadding 10
+skinparam style strictuml
+autonumber
+
+actor "Пользователь" as User
+participant "Веб-браузер" as Browser
+participant "Веб-приложение" as Web
+database "PostgreSQL" as DB
+collections "Redis" as Redis
+
+== Основной сценарий ==
+
+User -> Browser : Нажимает кнопку\n"Оформить заказ"
+activate Browser
+Browser -> Web : GET /Orders/Create
+activate Web
+
+Web -> Redis : Получить корзину\nпользователя
+activate Redis
+alt корзина найдена в кеше
+    Redis --> Web : Данные корзины
+else корзина не найдена в кеше
+    Redis --> Web : Ключ отсутствует
+    Web -> DB : Прочитать корзину,\nпозиции корзины,\nадреса и остатки
+    activate DB
+    DB --> Web : Данные корзины,\nадресов и остатков
+    deactivate DB
+    Web -> Redis : Сохранить корзину\nв кеше
+end
+deactivate Redis
+
+Web -> DB : Получить список магазинов,\nспособных собрать корзину
+activate DB
+DB --> Web : Список подходящих магазинов
+deactivate DB
+
+Web --> Browser : Форма выбора магазина,\nспособа получения и адреса
+deactivate Web
+Browser --> User : Отображает форму\nоформления заказа
+deactivate Browser
+
+User -> Browser : Подтверждает заказ
+activate Browser
+Browser -> Web : POST /Orders/Create
+activate Web
+Web -> DB : Создать заказ и позиции заказа
+activate DB
+DB --> Web : Идентификатор заказа
+Web -> DB : Уменьшить остатки товаров
+DB --> Web : Остатки обновлены
+Web -> DB : Очистить корзину пользователя
+DB --> Web : Корзина очищена
+deactivate DB
+
+Web -> Redis : Удалить ключ корзины\nи ключи каталога
+activate Redis
+Redis --> Web : Кеш инвалидирован
+deactivate Redis
+
+Web --> Browser : Страница оплаты заказа
+deactivate Web
+Browser --> User : Отображает страницу оплаты
+deactivate Browser
+
+User -> Browser : Оплачивает заказ
+activate Browser
+Browser -> Web : POST /Orders/Confirm
+activate Web
+Web -> DB : Проверить статус заказа\nи время оплаты
+activate DB
+DB --> Web : Заказ доступен для подтверждения
+Web -> DB : Обновить статус заказа\nна Confirmed
+DB --> Web : Заказ подтвержден
+deactivate DB
+Web --> Browser : Сообщение об успешной оплате
+deactivate Web
+Browser --> User : Отображает сообщение\nоб успешном оформлении
+deactivate Browser
+
+@enduml

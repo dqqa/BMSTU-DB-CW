@@ -1,0 +1,294 @@
+\append{ПРИЛОЖЕНИЕ А}
+
+\begin{lstlisting}[language=SQL,caption={Создание перечисляемых типов данных},label={lst:sql-types}]
+CREATE TYPE app_user_role AS ENUM
+(
+    'guest',
+    'user',
+    'courier',
+    'manager',
+    'admin'
+);
+
+CREATE TYPE order_status AS ENUM
+(
+    'Pending',
+    'Confirmed',
+    'Preparing',
+    'OutForDelivery',
+    'Delivered',
+    'Cancelled'
+);
+
+CREATE TYPE delivery_type AS ENUM
+(
+    'Pickup',
+    'Courier'
+);
+\end{lstlisting}
+
+\begin{lstlisting}[language=SQL,caption={Создание основных таблиц базы данных},label={lst:sql-core-tables}]
+CREATE TABLE users
+(
+    user_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    lastname VARCHAR(100) NOT NULL,
+    middlename VARCHAR(100),
+    email VARCHAR(255) NOT NULL UNIQUE,
+    login VARCHAR(100) NOT NULL UNIQUE,
+    password_hash VARCHAR(255) NOT NULL,
+    phone VARCHAR(20),
+    role app_user_role NOT NULL,
+    created_at_utc TIMESTAMP NOT NULL
+);
+
+CREATE TABLE addresses
+(
+    address_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    user_id BIGINT NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    city VARCHAR(100) NOT NULL,
+    street VARCHAR(255) NOT NULL,
+    house VARCHAR(20) NOT NULL,
+    apartment VARCHAR(20),
+    postal_code VARCHAR(10) NOT NULL
+);
+
+CREATE TABLE categories
+(
+    category_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    name VARCHAR(100) NOT NULL UNIQUE
+);
+
+CREATE TABLE stores
+(
+    store_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    address VARCHAR(255) NOT NULL,
+    area NUMERIC(10, 2) NOT NULL CHECK (area > 0),
+    phone_number VARCHAR(20)
+);
+
+CREATE TABLE products
+(
+    product_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    category_id BIGINT NOT NULL REFERENCES categories(category_id) ON DELETE RESTRICT,
+    name VARCHAR(255) NOT NULL,
+    price NUMERIC(10, 2) NOT NULL CHECK (price >= 0),
+    units VARCHAR(50) NOT NULL,
+    discount NUMERIC(5, 2) NOT NULL CHECK (discount >= 0 AND discount <= 100)
+);
+\end{lstlisting}
+
+\begin{lstlisting}[language=SQL,caption={Создание таблиц корзины и остатков},label={lst:sql-cart-inventory-tables}]
+CREATE TABLE store_products
+(
+    store_id BIGINT NOT NULL REFERENCES stores(store_id) ON DELETE CASCADE,
+    product_id BIGINT NOT NULL REFERENCES products(product_id) ON DELETE CASCADE,
+    quantity NUMERIC(10, 3) NOT NULL CHECK (quantity >= 0),
+    PRIMARY KEY (store_id, product_id)
+);
+
+CREATE TABLE carts
+(
+    cart_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    user_id BIGINT NOT NULL UNIQUE REFERENCES users(user_id) ON DELETE CASCADE,
+    created_at_utc TIMESTAMP NOT NULL
+);
+
+CREATE TABLE cart_items
+(
+    cart_item_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    cart_id BIGINT NOT NULL REFERENCES carts(cart_id) ON DELETE CASCADE,
+    product_id BIGINT NOT NULL REFERENCES products(product_id) ON DELETE RESTRICT,
+    quantity NUMERIC(10, 3) NOT NULL CHECK (quantity > 0)
+);
+\end{lstlisting}
+
+\begin{lstlisting}[language=SQL,caption={Создание таблиц заказов, отзывов и сотрудников},label={lst:sql-order-review-staff}]
+CREATE TABLE couriers
+(
+    courier_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    user_id BIGINT NOT NULL UNIQUE REFERENCES users(user_id) ON DELETE CASCADE
+);
+
+CREATE TABLE orders
+(
+    order_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    user_id BIGINT NOT NULL REFERENCES users(user_id) ON DELETE RESTRICT,
+    store_id BIGINT NOT NULL REFERENCES stores(store_id) ON DELETE RESTRICT,
+    address_id BIGINT NOT NULL REFERENCES addresses(address_id) ON DELETE RESTRICT,
+    courier_id BIGINT REFERENCES couriers(courier_id) ON DELETE SET NULL,
+    status order_status NOT NULL,
+    delivery_type delivery_type NOT NULL,
+    created_at_utc TIMESTAMP NOT NULL,
+    pay_before_utc TIMESTAMP NOT NULL,
+    deliver_at_utc TIMESTAMP
+);
+
+CREATE TABLE order_items
+(
+    order_item_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    order_id BIGINT NOT NULL REFERENCES orders(order_id) ON DELETE CASCADE,
+    product_id BIGINT NOT NULL REFERENCES products(product_id) ON DELETE RESTRICT,
+    product_name VARCHAR(255) NOT NULL,
+    quantity NUMERIC(10, 3) NOT NULL CHECK (quantity > 0),
+    unit_price NUMERIC(10, 2) NOT NULL CHECK (unit_price >= 0),
+    discount NUMERIC(5, 2) NOT NULL CHECK (discount >= 0 AND discount <= 100)
+);
+
+CREATE TABLE reviews
+(
+    review_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    user_id BIGINT NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    product_id BIGINT NOT NULL REFERENCES products(product_id) ON DELETE CASCADE,
+    text TEXT NOT NULL,
+    rating INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5),
+    created_at_utc TIMESTAMP NOT NULL,
+    UNIQUE (user_id, product_id)
+);
+
+CREATE TABLE managers
+(
+    manager_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    user_id BIGINT NOT NULL UNIQUE REFERENCES users(user_id) ON DELETE CASCADE,
+    store_id BIGINT NOT NULL REFERENCES stores(store_id) ON DELETE RESTRICT,
+    hired_at_utc TIMESTAMP NOT NULL
+);
+\end{lstlisting}
+
+\begin{lstlisting}[language=SQL,caption={Создание ролевой модели базы данных},label={lst:sql-roles}]
+CREATE ROLE guest_role NOINHERIT;
+CREATE ROLE user_role NOINHERIT;
+CREATE ROLE courier_role NOINHERIT;
+CREATE ROLE manager_role NOINHERIT;
+CREATE ROLE admin_role NOINHERIT;
+
+GRANT CONNECT ON DATABASE supermarket TO
+    guest_role, user_role, courier_role, manager_role, admin_role;
+
+GRANT USAGE ON SCHEMA public TO
+    guest_role, user_role, courier_role, manager_role, admin_role;
+
+GRANT SELECT ON categories, products, stores, reviews TO guest_role;
+
+GRANT guest_role TO user_role;
+GRANT SELECT, INSERT, UPDATE, DELETE ON
+    addresses, carts, cart_items, orders, order_items, reviews TO user_role;
+GRANT SELECT ON users TO user_role;
+
+GRANT user_role TO courier_role;
+GRANT SELECT, UPDATE ON orders TO courier_role;
+GRANT SELECT ON order_items, couriers TO courier_role;
+
+GRANT user_role TO manager_role;
+GRANT SELECT, INSERT, UPDATE, DELETE ON products, store_products TO manager_role;
+GRANT SELECT, UPDATE ON orders TO manager_role;
+GRANT SELECT ON order_items, managers, couriers TO manager_role;
+
+GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO admin_role;
+GRANT ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public TO admin_role;
+\end{lstlisting}
+
+\begin{lstlisting}[language=SQL,caption={Создание триггера контроля переходов статусов заказа},label={lst:sql-trigger}]
+CREATE OR REPLACE FUNCTION check_order_status_transition()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS
+$$
+BEGIN
+    IF NEW.delivery_type = 'Pickup' AND NEW.status = 'OutForDelivery' THEN
+        RAISE EXCEPTION 'Pickup order cannot be moved to OutForDelivery';
+    END IF;
+
+    IF OLD.status = NEW.status THEN
+        RETURN NEW;
+    END IF;
+
+    IF OLD.status = 'Pending' AND NEW.status IN ('Confirmed', 'Cancelled') THEN
+        RETURN NEW;
+    END IF;
+
+    IF OLD.status = 'Confirmed' AND NEW.status IN ('Preparing', 'Cancelled') THEN
+        RETURN NEW;
+    END IF;
+
+    IF OLD.status = 'Preparing' AND NEW.status IN ('OutForDelivery', 'Delivered') THEN
+        RETURN NEW;
+    END IF;
+
+    IF OLD.status = 'OutForDelivery' AND NEW.status = 'Delivered' THEN
+        RETURN NEW;
+    END IF;
+
+    RAISE EXCEPTION 'Invalid order status transition: % -> %', OLD.status, NEW.status;
+END;
+$$;
+
+CREATE TRIGGER trg_check_order_status_transition
+BEFORE UPDATE OF status, delivery_type ON orders
+FOR EACH ROW
+EXECUTE FUNCTION check_order_status_transition();
+\end{lstlisting}
+
+\begin{lstlisting}[language={[Sharp]C},caption={Реализация интеграционных тестов допустимых переходов статусов заказа},label={lst:trigger-tests-valid}]
+[Fact]
+public async Task PendingToConfirmed_ShouldBeAllowed()
+{
+    await _fixture.ResetDatabaseAsync();
+    await InstallTriggerAsync();
+    var orderId = await CreateOrderAsync("Pending", "Courier");
+
+    await UpdateStatusAsync(orderId, "Confirmed");
+
+    await using var db = _fixture.CreateDbContext();
+    var order = await db.Orders.FindAsync(orderId);
+    Assert.NotNull(order);
+    Assert.Equal(OrderStatus.Confirmed, order!.Status);
+}
+
+[Fact]
+public async Task OutForDeliveryToDelivered_ShouldBeAllowed()
+{
+    await _fixture.ResetDatabaseAsync();
+    await InstallTriggerAsync();
+    var orderId = await CreateOrderAsync("OutForDelivery", "Courier");
+
+    await UpdateStatusAsync(orderId, "Delivered");
+
+    await using var db = _fixture.CreateDbContext();
+    var order = await db.Orders.FindAsync(orderId);
+    Assert.NotNull(order);
+    Assert.Equal(OrderStatus.Delivered, order!.Status);
+}
+\end{lstlisting}
+
+\begin{lstlisting}[language={[Sharp]C},caption={Реализация интеграционных тестов недопустимых переходов статусов заказа},label={lst:trigger-tests-invalid}]
+[Fact]
+public async Task PendingToDelivered_ShouldBeRejected()
+{
+    await _fixture.ResetDatabaseAsync();
+    await InstallTriggerAsync();
+    var orderId = await CreateOrderAsync("Pending", "Courier");
+
+    await Assert.ThrowsAsync<PostgresException>(() => UpdateStatusAsync(orderId, "Delivered"));
+}
+
+[Fact]
+public async Task DeliveredToPending_ShouldBeRejected()
+{
+    await _fixture.ResetDatabaseAsync();
+    await InstallTriggerAsync();
+    var orderId = await CreateOrderAsync("Delivered", "Courier");
+
+    await Assert.ThrowsAsync<PostgresException>(() => UpdateStatusAsync(orderId, "Pending"));
+}
+
+[Fact]
+public async Task PickupOrderToOutForDelivery_ShouldBeRejected()
+{
+    await _fixture.ResetDatabaseAsync();
+    await InstallTriggerAsync();
+    var orderId = await CreateOrderAsync("Preparing", "Pickup");
+
+    await Assert.ThrowsAsync<PostgresException>(() => UpdateStatusAsync(orderId, "OutForDelivery"));
+}
+\end{lstlisting}

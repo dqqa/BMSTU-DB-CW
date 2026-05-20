@@ -42,11 +42,9 @@ public sealed class OrdersController : AuthorizedControllerBase
         var products = productIds.Length == 0
             ? Array.Empty<Supermarket.Domain.Entities.Product>()
             : await _productService.GetProductsByIdsAsync(productIds, cancellationToken);
-        var stores = await Task.WhenAll(storeIds.Select(id => _storeService.GetStoreByIdAsync(id, cancellationToken)));
-        var addresses = await Task.WhenAll(addressIds.Select(id => _addressService.GetAddressByIdAsync(id, cancellationToken)));
         var productsById = products.ToDictionary(x => x.Id);
-        var storesById = stores.ToDictionary(x => x.Id);
-        var addressesById = addresses.ToDictionary(x => x.Id);
+        var storesById = await LoadExistingStoresByIdAsync(storeIds, cancellationToken);
+        var addressesById = await LoadExistingAddressesByIdAsync(addressIds, cancellationToken);
         var model = new OrdersIndexViewModel
         {
             Orders = orders.Select(x => Map(x, productsById, storesById, addressesById)).ToArray()
@@ -194,4 +192,48 @@ public sealed class OrdersController : AuthorizedControllerBase
                 })
                 .ToArray()
         };
+
+    private async Task<Dictionary<long, Supermarket.Domain.Entities.Store>> LoadExistingStoresByIdAsync(
+        IEnumerable<long> storeIds,
+        CancellationToken cancellationToken)
+    {
+        var result = new Dictionary<long, Supermarket.Domain.Entities.Store>();
+
+        foreach (var storeId in storeIds.Distinct())
+        {
+            try
+            {
+                var store = await _storeService.GetStoreByIdAsync(storeId, cancellationToken);
+                result[store.Id] = store;
+            }
+            catch (NotFoundException exception)
+            {
+                _logger.LogWarning(exception, "Orders page skipped dangling store reference. StoreId={StoreId}", storeId);
+            }
+        }
+
+        return result;
+    }
+
+    private async Task<Dictionary<long, Supermarket.Domain.Entities.Address>> LoadExistingAddressesByIdAsync(
+        IEnumerable<long> addressIds,
+        CancellationToken cancellationToken)
+    {
+        var result = new Dictionary<long, Supermarket.Domain.Entities.Address>();
+
+        foreach (var addressId in addressIds.Distinct())
+        {
+            try
+            {
+                var address = await _addressService.GetAddressByIdAsync(addressId, cancellationToken);
+                result[address.Id] = address;
+            }
+            catch (NotFoundException exception)
+            {
+                _logger.LogWarning(exception, "Orders page skipped dangling address reference. AddressId={AddressId}", addressId);
+            }
+        }
+
+        return result;
+    }
 }

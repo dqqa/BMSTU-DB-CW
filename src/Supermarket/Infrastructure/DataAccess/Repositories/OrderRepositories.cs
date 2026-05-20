@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Supermarket.Domain.Entities;
+using Supermarket.Domain.Enums;
 using Supermarket.Domain.Exceptions;
 using Supermarket.Domain.Repositories;
 using Supermarket.Infrastructure.DataAccess.Mappers;
@@ -62,6 +63,44 @@ public sealed class OrderRepository : IOrderRepository
             .ToArrayAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyCollection<Order>> GetByDeliveryTypeAndStatusesAsync(
+        DeliveryType deliveryType,
+        IReadOnlyCollection<OrderStatus> statuses,
+        CancellationToken cancellationToken = default)
+    {
+        if (statuses.Count == 0)
+        {
+            return [];
+        }
+
+        return await _dbContext.Orders
+            .AsNoTracking()
+            .Where(x => x.DeliveryType == deliveryType && statuses.Contains(x.Status))
+            .OrderByDescending(x => x.CreatedAtUtc)
+            .Select(x => x.ToDomain())
+            .ToArrayAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyCollection<Order>> GetByCourierIdAndStatusesAsync(
+        long courierId,
+        IReadOnlyCollection<OrderStatus> statuses,
+        CancellationToken cancellationToken = default)
+    {
+        ValidatePositiveId(courierId, nameof(courierId));
+
+        if (statuses.Count == 0)
+        {
+            return [];
+        }
+
+        return await _dbContext.Orders
+            .AsNoTracking()
+            .Where(x => x.CourierId == courierId && statuses.Contains(x.Status))
+            .OrderByDescending(x => x.CreatedAtUtc)
+            .Select(x => x.ToDomain())
+            .ToArrayAsync(cancellationToken);
+    }
+
     public async Task UpdateAsync(Order order, CancellationToken cancellationToken = default)
     {
         ValidateEntity(order, nameof(order));
@@ -111,6 +150,24 @@ public sealed class OrderItemRepository : IOrderItemRepository
             .AsNoTracking()
             .Where(x => x.OrderId == orderId)
             .OrderBy(x => x.Id)
+            .Select(x => x.ToDomain())
+            .ToArrayAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyCollection<OrderItem>> GetByOrderIdsAsync(
+        IReadOnlyCollection<long> orderIds,
+        CancellationToken cancellationToken = default)
+    {
+        if (orderIds.Count == 0)
+        {
+            return [];
+        }
+
+        return await _dbContext.OrderItems
+            .AsNoTracking()
+            .Where(x => orderIds.Contains(x.OrderId))
+            .OrderBy(x => x.OrderId)
+            .ThenBy(x => x.Id)
             .Select(x => x.ToDomain())
             .ToArrayAsync(cancellationToken);
     }

@@ -1,0 +1,50 @@
+@startuml
+title Оформление заказа с использованием кеша
+
+skinparam backgroundColor white
+skinparam participantPadding 10
+skinparam boxPadding 10
+skinparam style strictuml
+autonumber
+
+actor "Пользователь" as User
+participant "Веб-браузер" as Browser
+participant "Веб-приложение" as Web
+database "PostgreSQL" as DB
+collections "Redis" as Redis
+
+== Альтернативный сценарий: нет подходящего магазина ==
+
+User -> Browser : Нажимает кнопку\n"Оформить заказ"
+activate Browser
+Browser -> Web : GET /Orders/Create
+activate Web
+Web -> DB : Проверить наличие магазина,\nспособного собрать корзину
+activate DB
+DB --> Web : Подходящий магазин\nне найден
+deactivate DB
+Web --> Browser : Сообщение об ошибке
+deactivate Web
+Browser --> User : Нет магазина,\nкоторый может полностью\nсобрать корзину
+deactivate Browser
+
+== Альтернативный сценарий: истекло время оплаты ==
+
+User -> Browser : Оплачивает заказ\nспустя более 10 минут
+activate Browser
+Browser -> Web : POST /Orders/Confirm
+activate Web
+Web -> DB : Проверить статус заказа\nи время оплаты
+activate DB
+DB --> Web : Время оплаты истекло
+deactivate DB
+Web -> Redis : Удалить устаревшие\nключи корзины и заказа
+activate Redis
+Redis --> Web : Кеш очищен
+deactivate Redis
+Web --> Browser : Сообщение об ошибке
+deactivate Web
+Browser --> User : Время оплаты заказа\nистекло
+deactivate Browser
+
+@enduml

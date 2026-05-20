@@ -309,7 +309,7 @@ public sealed class AdminController : ActorAwareControllerBase
                     FullName = profile.FullName,
                     Email = profile.Email,
                     Login = profile.Login,
-                    Role = profile.Role.ToString(),
+                    Role = profile.ActorRole.ToString(),
                     Phone = profile.Phone,
                     ManagerStoreId = profile.ManagerStoreId,
                     ManagerStoreAddress = profile.ManagerStoreId.HasValue
@@ -330,12 +330,12 @@ public sealed class AdminController : ActorAwareControllerBase
             ? await _staffService.GetManagersByStoreAsync(selectedStoreId.Value, cancellationToken)
             : Array.Empty<Manager>();
         var couriers = await _staffService.GetCouriersAsync(cancellationToken);
-        var managerUsers = await Task.WhenAll(managers.Select(x => _userService.GetUserByIdAsync(x.UserId, cancellationToken)));
-        var courierUsers = await Task.WhenAll(couriers.Select(x => _userService.GetUserByIdAsync(x.UserId, cancellationToken)));
-        var managerLoginsByUserId = managerUsers.ToDictionary(x => x.Id, x => x.Login);
-        var managerNamesByUserId = managerUsers.ToDictionary(x => x.Id, x => x.FullName);
-        var courierLoginsByUserId = courierUsers.ToDictionary(x => x.Id, x => x.Login);
-        var courierNamesByUserId = courierUsers.ToDictionary(x => x.Id, x => x.FullName);
+        var managerUsersById = await LoadExistingUsersByIdAsync(managers.Select(x => x.UserId), cancellationToken);
+        var courierUsersById = await LoadExistingUsersByIdAsync(couriers.Select(x => x.UserId), cancellationToken);
+        var managerLoginsByUserId = managerUsersById.ToDictionary(x => x.Key, x => x.Value.Login);
+        var managerNamesByUserId = managerUsersById.ToDictionary(x => x.Key, x => x.Value.FullName);
+        var courierLoginsByUserId = courierUsersById.ToDictionary(x => x.Key, x => x.Value.Login);
+        var courierNamesByUserId = courierUsersById.ToDictionary(x => x.Key, x => x.Value.FullName);
         var storesById = stores.ToDictionary(x => x.Id);
 
         return new AdminStaffPageViewModel
@@ -369,6 +369,28 @@ public sealed class AdminController : ActorAwareControllerBase
         long? managersStoreId,
         CancellationToken cancellationToken) =>
         BuildStaffPageAsync(login, managersStoreId, null, cancellationToken);
+
+    private async Task<Dictionary<long, User>> LoadExistingUsersByIdAsync(
+        IEnumerable<long> userIds,
+        CancellationToken cancellationToken)
+    {
+        var result = new Dictionary<long, User>();
+
+        foreach (var userId in userIds.Distinct())
+        {
+            try
+            {
+                var user = await _userService.GetUserByIdAsync(userId, cancellationToken);
+                result[user.Id] = user;
+            }
+            catch (NotFoundException exception)
+            {
+                _logger.LogWarning(exception, "Staff page skipped dangling staff profile. UserId={UserId}", userId);
+            }
+        }
+
+        return result;
+    }
 
     private static StoreCardViewModel MapStore(Store store) =>
         new()

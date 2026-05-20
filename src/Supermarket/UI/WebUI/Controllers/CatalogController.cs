@@ -276,7 +276,21 @@ public sealed class CatalogController : Controller
         IEnumerable<long> userIds,
         CancellationToken cancellationToken)
     {
-        var authors = await Task.WhenAll(userIds.Distinct().Select(id => _userService.GetUserByIdAsync(id, cancellationToken)));
-        return authors.ToDictionary(x => x.Id);
+        var result = new Dictionary<long, Supermarket.Domain.Entities.User>();
+
+        foreach (var userId in userIds.Distinct())
+        {
+            try
+            {
+                var user = await _userService.GetUserByIdAsync(userId, cancellationToken);
+                result[user.Id] = user;
+            }
+            catch (NotFoundException exception)
+            {
+                _logger.LogWarning(exception, "Catalog skipped dangling review author. UserId={UserId}", userId);
+            }
+        }
+
+        return result;
     }
 }

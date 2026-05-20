@@ -1,4 +1,5 @@
 using Supermarket.Domain.Entities;
+using Supermarket.Domain.Enums;
 using Supermarket.Domain.Exceptions;
 using Supermarket.Domain.Models;
 using Supermarket.Domain.Repositories;
@@ -665,6 +666,28 @@ internal sealed class FileOrderRepository : IOrderRepository
             snapshot => CloneCollection(snapshot.Orders.Where(x => x.StoreId == storeId).OrderByDescending(x => x.CreatedAtUtc)),
             cancellationToken);
 
+    public Task<IReadOnlyCollection<Order>> GetByDeliveryTypeAndStatusesAsync(
+        DeliveryType deliveryType,
+        IReadOnlyCollection<OrderStatus> statuses,
+        CancellationToken cancellationToken = default) =>
+        _store.ReadAsync(
+            snapshot => CloneCollection(
+                snapshot.Orders
+                    .Where(x => x.DeliveryType == deliveryType && statuses.Contains(x.Status))
+                    .OrderByDescending(x => x.CreatedAtUtc)),
+            cancellationToken);
+
+    public Task<IReadOnlyCollection<Order>> GetByCourierIdAndStatusesAsync(
+        long courierId,
+        IReadOnlyCollection<OrderStatus> statuses,
+        CancellationToken cancellationToken = default) =>
+        _store.ReadAsync(
+            snapshot => CloneCollection(
+                snapshot.Orders
+                    .Where(x => x.CourierId == courierId && statuses.Contains(x.Status))
+                    .OrderByDescending(x => x.CreatedAtUtc)),
+            cancellationToken);
+
     public Task UpdateAsync(Order order, CancellationToken cancellationToken = default) =>
         _store.WriteAsync<object?>(snapshot =>
         {
@@ -703,6 +726,17 @@ internal sealed class FileOrderItemRepository : IOrderItemRepository
     public Task<IReadOnlyCollection<OrderItem>> GetByOrderIdAsync(long orderId, CancellationToken cancellationToken = default) =>
         _store.ReadAsync(
             snapshot => CloneCollection(snapshot.OrderItems.Where(x => x.OrderId == orderId).OrderBy(x => x.Id)),
+            cancellationToken);
+
+    public Task<IReadOnlyCollection<OrderItem>> GetByOrderIdsAsync(
+        IReadOnlyCollection<long> orderIds,
+        CancellationToken cancellationToken = default) =>
+        _store.ReadAsync(
+            snapshot => CloneCollection(
+                snapshot.OrderItems
+                    .Where(x => orderIds.Contains(x.OrderId))
+                    .OrderBy(x => x.OrderId)
+                    .ThenBy(x => x.Id)),
             cancellationToken);
 
     public Task<OrderItem> AddAsync(OrderItem item, CancellationToken cancellationToken = default) =>

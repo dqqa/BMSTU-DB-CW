@@ -25,34 +25,24 @@ document.addEventListener("DOMContentLoaded", () => {
         const unitTargetId = searchInput.dataset.productUnitTarget;
         const hiddenInput = targetId ? document.getElementById(targetId) : null;
         const unitInput = unitTargetId ? document.getElementById(unitTargetId) : null;
+        const selectedContainer = document.getElementById("inventory-product-selected");
         const quantityInput = unitTargetId
             ? document.querySelector("[data-quantity-input='inventory-product']")
             : null;
-        const listId = searchInput.getAttribute("list");
-        const datalist = listId ? document.getElementById(listId) : null;
+        const resultsContainer = document.getElementById("inventory-product-results");
 
-        if (!hiddenInput || !endpoint || !datalist) {
+        if (!hiddenInput || !endpoint || !resultsContainer) {
             return;
         }
 
-        const syncSelectedProduct = () => {
-            const selectedOption = Array.from(datalist.options)
-                .find(option => option.value === searchInput.value);
-
-            if (!selectedOption) {
-                hiddenInput.value = "";
-                if (unitInput) {
-                    unitInput.value = "шт";
-                    syncQuantityInput(quantityInput, "шт");
-                }
-
-                return;
-            }
-
-            hiddenInput.value = selectedOption.dataset.productId || "";
+        const resetSelection = () => {
+            hiddenInput.value = "";
             if (unitInput) {
-                unitInput.value = selectedOption.dataset.unit || "шт";
-                syncQuantityInput(quantityInput, unitInput.value);
+                unitInput.value = "шт";
+                syncQuantityInput(quantityInput, "шт");
+            }
+            if (selectedContainer) {
+                selectedContainer.textContent = "";
             }
         };
 
@@ -60,8 +50,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
         const loadProducts = async query => {
             if (query.trim().length < 2) {
-                datalist.innerHTML = "";
-                syncSelectedProduct();
+                resultsContainer.innerHTML = "";
+                resetSelection();
                 return;
             }
 
@@ -72,31 +62,41 @@ document.addEventListener("DOMContentLoaded", () => {
             }
 
             const products = await response.json();
-            datalist.innerHTML = "";
+            resultsContainer.innerHTML = "";
+            resetSelection();
 
             products.forEach(product => {
-                const option = document.createElement("option");
-                option.value = product.displayText;
-                option.dataset.productId = String(product.id);
-                if (product.units) {
-                    option.dataset.unit = product.units;
-                }
+                const button = document.createElement("button");
+                button.type = "button";
+                button.className = "button button--ghost";
+                button.textContent = product.displayText;
+                button.addEventListener("click", () => {
+                    searchInput.value = product.displayText;
+                    hiddenInput.value = String(product.id);
+                    if (unitInput) {
+                        unitInput.value = product.units || "шт";
+                        syncQuantityInput(quantityInput, unitInput.value);
+                    }
+                    if (selectedContainer) {
+                        selectedContainer.textContent = `Выбран товар: ${product.displayText}`;
+                    }
+                    resultsContainer.innerHTML = "";
+                });
 
-                datalist.appendChild(option);
+                const row = document.createElement("div");
+                row.className = "form-actions";
+                row.appendChild(button);
+                resultsContainer.appendChild(row);
             });
-
-            syncSelectedProduct();
         };
 
         searchInput.addEventListener("input", () => {
+            resetSelection();
             window.clearTimeout(searchTimeoutId);
             searchTimeoutId = window.setTimeout(() => {
                 loadProducts(searchInput.value);
             }, 200);
         });
-
-        searchInput.addEventListener("change", syncSelectedProduct);
-        searchInput.addEventListener("blur", syncSelectedProduct);
 
         if (unitInput) {
             syncQuantityInput(quantityInput, unitInput.value);

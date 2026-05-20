@@ -1,5 +1,6 @@
 using Supermarket.Domain.Abstractions;
 using Supermarket.Domain.Entities;
+using Supermarket.Domain.Enums;
 using Supermarket.Domain.Models;
 using Supermarket.Domain.Repositories;
 
@@ -201,6 +202,24 @@ internal sealed class InMemoryOrderRepository : IOrderRepository
 
     public Task<IReadOnlyCollection<Order>> GetByStoreIdAsync(long storeId, CancellationToken cancellationToken = default) =>
         Task.FromResult<IReadOnlyCollection<Order>>(_orders.Values.Where(x => x.StoreId == storeId).ToArray());
+
+    public Task<IReadOnlyCollection<Order>> GetByDeliveryTypeAndStatusesAsync(
+        DeliveryType deliveryType,
+        IReadOnlyCollection<OrderStatus> statuses,
+        CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyCollection<Order>>(
+            _orders.Values
+                .Where(x => x.DeliveryType == deliveryType && statuses.Contains(x.Status))
+                .ToArray());
+
+    public Task<IReadOnlyCollection<Order>> GetByCourierIdAndStatusesAsync(
+        long courierId,
+        IReadOnlyCollection<OrderStatus> statuses,
+        CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyCollection<Order>>(
+            _orders.Values
+                .Where(x => x.CourierId == courierId && statuses.Contains(x.Status))
+                .ToArray());
 
     public Task UpdateAsync(Order order, CancellationToken cancellationToken = default)
     {
@@ -487,6 +506,12 @@ internal sealed class InMemoryOrderItemRepository : IOrderItemRepository
 
     public Task<IReadOnlyCollection<OrderItem>> GetByOrderIdAsync(long orderId, CancellationToken cancellationToken = default) =>
         Task.FromResult<IReadOnlyCollection<OrderItem>>(_items.Where(x => x.OrderId == orderId).ToArray());
+
+    public Task<IReadOnlyCollection<OrderItem>> GetByOrderIdsAsync(
+        IReadOnlyCollection<long> orderIds,
+        CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyCollection<OrderItem>>(
+            _items.Where(x => orderIds.Contains(x.OrderId)).ToArray());
 
     public Task<OrderItem> AddAsync(OrderItem item, CancellationToken cancellationToken = default)
     {

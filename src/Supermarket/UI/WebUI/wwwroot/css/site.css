@@ -272,6 +272,40 @@ a {
   align-items: center;
 }
 
+.staff-role-actions {
+  display: grid;
+  gap: 18px;
+  margin-top: 20px;
+}
+
+.staff-role-manager {
+  display: grid;
+  gap: 10px;
+}
+
+.staff-role-manager__controls {
+  display: grid;
+  grid-template-columns: minmax(280px, 520px) auto;
+  gap: 12px;
+  align-items: center;
+}
+
+.staff-role-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, max-content));
+  gap: 12px;
+  align-items: start;
+}
+
+.staff-role-grid__item {
+  margin: 0;
+}
+
+.staff-role-grid__item .button,
+.staff-role-manager__controls .button {
+  width: 100%;
+}
+
 .link-back {
   display: inline-block;
   margin-bottom: 8px;
@@ -346,5 +380,9 @@ a {
     padding: 12px 0;
     align-items: start;
     flex-direction: column;
+  }
+
+  .staff-role-manager__controls {
+    grid-template-columns: 1fr;
   }
 }

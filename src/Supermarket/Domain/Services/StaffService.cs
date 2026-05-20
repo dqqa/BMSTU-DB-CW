@@ -167,10 +167,36 @@ public sealed class StaffService : IStaffService
             user.FullName,
             user.Email,
             user.Login,
+            ResolveActorRole(user, manager, courier),
             user.Role,
             user.Phone,
             manager?.Id,
             manager?.StoreId,
             manager?.HiredAtUtc,
             courier?.Id);
+
+    private static ActorRole ResolveActorRole(User user, Manager? manager, Courier? courier)
+    {
+        if (user.Role == UserRole.Administrator)
+        {
+            return ActorRole.Administrator;
+        }
+
+        if (manager is not null)
+        {
+            return ActorRole.Manager;
+        }
+
+        if (courier is not null)
+        {
+            return ActorRole.Courier;
+        }
+
+        if (user.Role == UserRole.Guest)
+        {
+            return ActorRole.Guest;
+        }
+
+        return ActorRole.Customer;
+    }
 }

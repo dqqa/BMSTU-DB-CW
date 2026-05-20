@@ -1,0 +1,617 @@
+\chapter{Конструкторская часть}
+
+\section{Требования к программному обеспечению}
+
+Разрабатываемое программное обеспечение должно удовлетворять следующим требованиям.
+
+Функциональные требования:
+\begin{itemize}
+	\item поддержка регистрации и аутентификации пользователей различных ролей;
+	\item возможность просмотра каталога товаров с поиском и фильтрацией по категориям;
+	\item управление корзиной: добавление, удаление, изменение количества товаров;
+	\item оформление заказов с выбором способа получения (доставка или самовывоз);
+	\item отслеживание статусов заказов в реальном времени;
+	\item возможность оставления отзывов о товарах;
+	\item управление ассортиментом товаров для менеджеров магазинов;
+	\item управление заказами для курьеров и менеджеров;
+	\item администрирование системы: управление справочниками, ролями, пользователями.
+\end{itemize}
+
+Требования к целостности данных:
+\begin{itemize}
+	\item обеспечение ссылочной целостности через внешние ключи;
+	\item обеспечение доменной целостности через типы данных и ограничения CHECK;
+	\item обеспечение пользовательской целостности через триггеры и ограничения UNIQUE, NOT NULL;
+	\item автоматический контроль корректности переходов статусов заказов.
+\end{itemize}
+
+Требования к безопасности:
+\begin{itemize}
+	\item разграничение прав доступа на уровне ролей СУБД;
+	\item поддержка пяти ролей: guest, client, courier, manager, admin;
+	\item ограничение доступа к данным в соответствии с ролью пользователя.
+\end{itemize}
+
+Требования к производительности:
+\begin{itemize}
+	\item время отклика при поиске товаров в каталоге~--- не более 200~мс;
+	\item время отклика при операциях с корзиной~--- не более 100~мс;
+	\item поддержка не менее 1000 одновременных пользователей;
+	\item использование in-memory кеширования для часто запрашиваемых данных.
+\end{itemize}
+
+\section{Формализация сущностей базы данных}
+
+В данном подразделе приводится описание десяти сущностей разрабатываемой базы данных.
+
+\subsection*{Таблица Users}
+
+Сущность Users формализует пользователя системы и включает следующие поля:
+\begin{enumerate}
+	\item id — идентификатор пользователя, первичный ключ;
+	\item email — адрес электронной почты (уникальный, используется для входа);
+	\item password\_hash — хеш пароля пользователя;
+	\item full\_name — полное имя пользователя (ФИО);
+	\item phone — номер телефона;
+	\item role — роль пользователя (guest, client, courier, manager, admin);
+	\item created\_at — дата и время регистрации;
+	\item updated\_at — дата и время последнего обновления.
+\end{enumerate}
+
+\subsection*{Таблица Addresses}
+
+Сущность Addresses формализует адрес доставки и включает следующие поля:
+\begin{enumerate}
+	\item id — идентификатор адреса, первичный ключ;
+	\item user\_id — идентификатор пользователя, внешний ключ на Users;
+	\item city — город;
+	\item street — улица;
+	\item building — номер дома;
+	\item apartment — номер квартиры/офиса (необязательно);
+	\item postal\_code — почтовый индекс;
+	\item is\_default — флаг адреса по умолчанию.
+\end{enumerate}
+
+\subsection*{Таблица Shops}
+
+Сущность Shops формализует магазин сети и включает следующие поля:
+\begin{enumerate}
+	\item id — идентификатор магазина, первичный ключ;
+	\item name — название магазина;
+	\item address — адрес магазина;
+	\item phone — номер телефона магазина;
+	\item working\_hours — режим работы;
+	\item is\_active — флаг активности магазина.
+\end{enumerate}
+
+\subsection*{Таблица Categories}
+
+Сущность Categories формализует категорию товаров и включает следующие поля:
+\begin{enumerate}
+	\item id — идентификатор категории, первичный ключ;
+	\item name — название категории;
+	\item parent\_id — идентификатор родительской категории, внешний ключ на Categories (само соединение);
+	\item description — описание категории;
+	\item sort\_order — порядок сортировки.
+\end{enumerate}
+
+\subsection*{Таблица Products}
+
+Сущность Products формализует товар и включает следующие поля:
+\begin{enumerate}
+	\item id — идентификатор товара, первичный ключ;
+	\item shop\_id — идентификатор магазина, внешний ключ на Shops;
+	\item category\_id — идентификатор категории, внешний ключ на Categories;
+	\item name — название товара;
+	\item description — описание товара;
+	\item price — цена за единицу;
+	\item unit — единица измерения (шт, кг, л);
+	\item stock\_quantity — количество на складе;
+	\item is\_available — флаг доступности товара;
+	\item created\_at — дата добавления товара;
+	\item updated\_at — дата последнего обновления.
+\end{enumerate}
+
+\subsection*{Таблица Reviews}
+
+Сущность Reviews формализует отзыв о товаре и включает следующие поля:
+\begin{enumerate}
+	\item id — идентификатор отзыва, первичный ключ;
+	\item user\_id — идентификатор пользователя, внешний ключ на Users;
+	\item product\_id — идентификатор товара, внешний ключ на Products;
+	\item rating — оценка (1–5);
+	\item comment — текст отзыва;
+	\item is\_approved — флаг модерации;
+	\item created\_at — дата создания отзыва.
+\end{enumerate}
+
+\subsection*{Таблица Couriers}
+
+Сущность Couriers формализует курьера и включает следующие поля:
+\begin{enumerate}
+	\item id — идентификатор курьера, первичный ключ;
+	\item user\_id — идентификатор пользователя, внешний ключ на Users;
+	\item shop\_id — идентификатор магазина, внешний ключ на Shops;
+	\item vehicle\_type — тип транспортного средства (пеший, велосипед, авто);
+	\item is\_active — флаг активности курьера.
+\end{enumerate}
+
+\subsection*{Таблица Orders}
+
+Сущность Orders формализует заказ и включает следующие поля:
+\begin{enumerate}
+	\item id — идентификатор заказа, первичный ключ;
+	\item user\_id — идентификатор пользователя, внешний ключ на Users;
+	\item shop\_id — идентификатор магазина, внешний ключ на Shops;
+	\item address\_id — идентификатор адреса, внешний ключ на Addresses;
+	\item courier\_id — идентификатор курьера, внешний ключ на Couriers;
+	\item status — статус заказа (pending, assembling, delivering, delivered, cancelled);
+	\item delivery\_type — тип доставки (courier, pickup);
+	\item total\_amount — итоговая сумма заказа;
+	\item created\_at — дата создания заказа;
+	\item updated\_at — дата последнего обновления.
+\end{enumerate}
+
+\subsection*{Таблица OrderItems}
+
+Сущность OrderItems формализует позицию заказа и включает следующие поля:
+\begin{enumerate}
+	\item id — идентификатор позиции, первичный ключ;
+	\item order\_id — идентификатор заказа, внешний ключ на Orders;
+	\item product\_id — идентификатор товара, внешний ключ на Products;
+	\item quantity — количество товара;
+	\item price — цена на момент заказа;
+	\item subtotal — подытог (quantity $\times$ price).
+\end{enumerate}
+
+\subsection*{Таблица CartItems}
+
+Сущность CartItems формализует позицию корзины и включает следующие поля:
+\begin{enumerate}
+	\item id — идентификатор позиции, первичный ключ;
+	\item user\_id — идентификатор пользователя, внешний ключ на Users;
+	\item product\_id — идентификатор товара, внешний ключ на Products;
+	\item quantity — количество товара;
+	\item created\_at — дата добавления в корзину;
+	\item updated\_at — дата последнего обновления.
+\end{enumerate}
+
+\section{Описание ограничений целостности}
+
+В таблицах~\ref{tab:users}--\ref{tab:cartitems} описаны ограничения целостности для каждой сущности базы данных.
+
+\begin{table}[H]
+	\centering
+	\caption{Ограничения целостности Users}
+	\label{tab:users}
+	\begin{tabular}{|l|l|p{8cm}|}
+		\hline
+		\textbf{Поле} & \textbf{Тип} & \textbf{Ограничение} \\
+		\hline
+		id & SERIAL / UUID & первичный ключ \\
+		\hline
+		email & VARCHAR(255) & уникальный, NOT NULL \\
+		\hline
+		password\_hash & VARCHAR(255) & NOT NULL \\
+		\hline
+		full\_name & VARCHAR(255) & NOT NULL \\
+		\hline
+		phone & VARCHAR(20) & --- \\
+		\hline
+		role & VARCHAR(20) & NOT NULL, CHECK (role IN ('guest', 'client', 'courier', 'manager', 'admin')) \\
+		\hline
+		created\_at & TIMESTAMP & NOT NULL, DEFAULT CURRENT\_TIMESTAMP \\
+		\hline
+		updated\_at & TIMESTAMP & NOT NULL, DEFAULT CURRENT\_TIMESTAMP \\
+		\hline
+	\end{tabular}
+\end{table}
+
+\begin{table}[H]
+	\centering
+	\caption{Ограничения целостности Addresses}
+	\label{tab:addresses}
+	\begin{tabular}{|l|l|l|}
+		\hline
+		\textbf{Поле} & \textbf{Тип} & \textbf{Ограничение} \\
+		\hline
+		id & SERIAL / UUID & первичный ключ \\
+		\hline
+		user\_id & INTEGER / UUID & внешний ключ на Users(id), NOT NULL \\
+		\hline
+		city & VARCHAR(100) & NOT NULL \\
+		\hline
+		street & VARCHAR(255) & NOT NULL \\
+		\hline
+		building & VARCHAR(20) & NOT NULL \\
+		\hline
+		apartment & VARCHAR(20) & --- \\
+		\hline
+		postal\_code & VARCHAR(20) & --- \\
+		\hline
+		is\_default & BOOLEAN & NOT NULL, DEFAULT FALSE \\
+		\hline
+	\end{tabular}
+\end{table}
+
+\begin{table}[H]
+	\centering
+	\caption{Ограничения целостности Shops}
+	\label{tab:shops}
+	\begin{tabular}{|l|l|l|}
+		\hline
+		\textbf{Поле} & \textbf{Тип} & \textbf{Ограничение} \\
+		\hline
+		id & SERIAL / UUID & первичный ключ \\
+		\hline
+		name & VARCHAR(255) & NOT NULL \\
+		\hline
+		address & TEXT & NOT NULL \\
+		\hline
+		phone & VARCHAR(20) & NOT NULL \\
+		\hline
+		working\_hours & VARCHAR(100) & --- \\
+		\hline
+		is\_active & BOOLEAN & NOT NULL, DEFAULT TRUE \\
+		\hline
+	\end{tabular}
+\end{table}
+
+\begin{table}[H]
+	\centering
+	\caption{Ограничения целостности Categories}
+	\label{tab:categories}
+	\begin{tabular}{|l|l|l|}
+		\hline
+		\textbf{Поле} & \textbf{Тип} & \textbf{Ограничение} \\
+		\hline
+		id & SERIAL / UUID & первичный ключ \\
+		\hline
+		name & VARCHAR(255) & NOT NULL \\
+		\hline
+		parent\_id & INTEGER / UUID & внешний ключ на Categories(id) \\
+		\hline
+		description & TEXT & --- \\
+		\hline
+		sort\_order & INTEGER & DEFAULT 0 \\
+		\hline
+	\end{tabular}
+\end{table}
+
+\begin{table}[H]
+	\centering
+	\caption{Ограничения целостности Products}
+	\label{tab:products}
+	\begin{tabular}{|l|l|p{8cm}|}
+		\hline
+		\textbf{Поле} & \textbf{Тип} & \textbf{Ограничение} \\
+		\hline
+		id & SERIAL / UUID & первичный ключ \\
+		\hline
+		shop\_id & INTEGER / UUID & внешний ключ на Shops(id), NOT NULL \\
+		\hline
+		category\_id & INTEGER / UUID & внешний ключ на Categories(id), NOT NULL \\
+		\hline
+		name & VARCHAR(255) & NOT NULL \\
+		\hline
+		description & TEXT & --- \\
+		\hline
+		price & NUMERIC(10,2) & NOT NULL, CHECK (price $>$ 0) \\
+		\hline
+		unit & VARCHAR(20) & NOT NULL, DEFAULT 'шт' \\
+		\hline
+		stock\_quantity & INTEGER & NOT NULL, DEFAULT 0, CHECK (stock\_quantity $\ge$ 0) \\
+		\hline
+		is\_available & BOOLEAN & NOT NULL, DEFAULT TRUE \\
+		\hline
+		created\_at & TIMESTAMP & NOT NULL, DEFAULT CURRENT\_TIMESTAMP \\
+		\hline
+		updated\_at & TIMESTAMP & NOT NULL, DEFAULT CURRENT\_TIMESTAMP \\
+		\hline
+	\end{tabular}
+\end{table}
+
+\begin{table}[H]
+	\centering
+	\caption{Ограничения целостности Reviews}
+	\label{tab:reviews}
+	\begin{tabular}{|l|l|p{8cm}|}
+		\hline
+		\textbf{Поле} & \textbf{Тип} & \textbf{Ограничение} \\
+		\hline
+		id & SERIAL / UUID & первичный ключ \\
+		\hline
+		user\_id & INTEGER / UUID & внешний ключ на Users(id), NOT NULL \\
+		\hline
+		product\_id & INTEGER / UUID & внешний ключ на Products(id), NOT NULL \\
+		\hline
+		rating & INTEGER & NOT NULL, CHECK (rating $\ge$ 1 AND rating $\le$ 5) \\
+		\hline
+		comment & TEXT & NOT NULL \\
+		\hline
+		is\_approved & BOOLEAN & NOT NULL, DEFAULT FALSE \\
+		\hline
+		created\_at & TIMESTAMP & NOT NULL, DEFAULT CURRENT\_TIMESTAMP \\
+		\hline
+	\end{tabular}
+\end{table}
+
+\begin{table}[H]
+	\centering
+	\caption{Ограничения целостности Couriers}
+	\label{tab:couriers}
+	\begin{tabular}{|l|l|p{8cm}|}
+		\hline
+		\textbf{Поле} & \textbf{Тип} & \textbf{Ограничение} \\
+		\hline
+		id & SERIAL / UUID & первичный ключ \\
+		\hline
+		user\_id & INTEGER / UUID & внешний ключ на Users(id), NOT NULL, уникальный \\
+		\hline
+		shop\_id & INTEGER / UUID & внешний ключ на Shops(id), NOT NULL \\
+		\hline
+		vehicle\_type & VARCHAR(20) & NOT NULL, DEFAULT 'pedestrian' \\
+		\hline
+		is\_active & BOOLEAN & NOT NULL, DEFAULT TRUE \\
+		\hline
+	\end{tabular}
+\end{table}
+
+\begin{table}[H]
+	\centering
+	\caption{Ограничения целостности Orders}
+	\label{tab:orders}
+	\begin{tabular}{|l|l|p{8cm}|}
+		\hline
+		\textbf{Поле} & \textbf{Тип} & \textbf{Ограничение} \\
+		\hline
+		id & SERIAL / UUID & первичный ключ \\
+		\hline
+		user\_id & INTEGER / UUID & внешний ключ на Users(id), NOT NULL \\
+		\hline
+		shop\_id & INTEGER / UUID & внешний ключ на Shops(id), NOT NULL \\
+		\hline
+		address\_id & INTEGER / UUID & внешний ключ на Addresses(id) \\
+		\hline
+		courier\_id & INTEGER / UUID & внешний ключ на Couriers(id) \\
+		\hline
+		status & VARCHAR(20) & NOT NULL, DEFAULT 'pending', CHECK (status IN ('pending', 'assembling', 'delivering', 'delivered', 'cancelled')) \\
+		\hline
+		delivery\_type & VARCHAR(20) & NOT NULL, CHECK (delivery\_type IN ('courier', 'pickup')) \\
+		\hline
+		total\_amount & NUMERIC(10,2) & NOT NULL, CHECK (total\_amount $\ge$ 0) \\
+		\hline
+		created\_at & TIMESTAMP & NOT NULL, DEFAULT CURRENT\_TIMESTAMP \\
+		\hline
+		updated\_at & TIMESTAMP & NOT NULL, DEFAULT CURRENT\_TIMESTAMP \\
+		\hline
+	\end{tabular}
+\end{table}
+
+\begin{table}[H]
+	\centering
+	\caption{Ограничения целостности OrderItems}
+	\label{tab:orderitems}
+	\begin{tabular}{|l|l|p{8cm}|}
+		\hline
+		\textbf{Поле} & \textbf{Тип} & \textbf{Ограничение} \\
+		\hline
+		id & SERIAL / UUID & первичный ключ \\
+		\hline
+		order\_id & INTEGER / UUID & внешний ключ на Orders(id), NOT NULL \\
+		\hline
+		product\_id & INTEGER / UUID & внешний ключ на Products(id), NOT NULL \\
+		\hline
+		quantity & INTEGER & NOT NULL, CHECK (quantity $>$ 0) \\
+		\hline
+		price & NUMERIC(10,2) & NOT NULL, CHECK (price $>$ 0) \\
+		\hline
+		subtotal & NUMERIC(10,2) & NOT NULL, CHECK (subtotal = quantity $\times$ price) \\
+		\hline
+	\end{tabular}
+\end{table}
+
+\begin{table}[H]
+	\centering
+	\caption{Ограничения целостности CartItems}
+	\label{tab:cartitems}
+	\begin{tabular}{|l|l|p{8cm}|}
+		\hline
+		\textbf{Поле} & \textbf{Тип} & \textbf{Ограничение} \\
+		\hline
+		id & SERIAL / UUID & первичный ключ \\
+		\hline
+		user\_id & INTEGER / UUID & внешний ключ на Users(id), NOT NULL \\
+		\hline
+		product\_id & INTEGER / UUID & внешний ключ на Products(id), NOT NULL \\
+		\hline
+		quantity & INTEGER & NOT NULL, CHECK (quantity $>$ 0) \\
+		\hline
+		created\_at & TIMESTAMP & NOT NULL, DEFAULT CURRENT\_TIMESTAMP \\
+		\hline
+		updated\_at & TIMESTAMP & NOT NULL, DEFAULT CURRENT\_TIMESTAMP \\
+		\hline
+	\end{tabular}
+\end{table}
+
+\section{Ролевая модель доступа на уровне СУБД}
+
+В разрабатываемой базе данных используется следующая ролевая модель доступа на уровне СУБД PostgreSQL:
+
+\begin{enumerate}
+	\item guest (Гость)~--- неавторизованный пользователь:
+	\begin{itemize}
+		\item SELECT на таблицы: Categories, Products, Reviews (только \\ is\_approved = TRUE);
+		\item INSERT на таблицу Users (только для регистрации).
+	\end{itemize}
+
+	\item client (Клиент)~--- авторизованный пользователь:
+	\begin{itemize}
+		\item все права guest;
+		\item SELECT, INSERT, UPDATE, DELETE на таблицы: Addresses, CartItems;
+		\item SELECT, INSERT на таблицу Orders;
+		\item SELECT на таблицу OrderItems (только свои заказы);
+		\item SELECT, INSERT на таблицу Reviews.
+	\end{itemize}
+
+	\item courier (Курьер)~--- сотрудник доставки:
+	\begin{itemize}
+		\item все права client;
+		\item SELECT на таблицу Orders (только назначенные заказы);
+		\item UPDATE на таблицу Orders (только статус и courier\_id);
+		\item SELECT на таблицу Addresses (только адреса доставки назначенных заказов).
+	\end{itemize}
+
+	\item manager (Менеджер магазина)~--- сотрудник магазина:
+	\begin{itemize}
+		\item все права client;
+		\item SELECT, INSERT, UPDATE на таблицу Products (только товары своего магазина);
+		\item SELECT, UPDATE на таблицу Orders (только заказы своего магазина);
+		\item SELECT, UPDATE на таблицу Reviews (модерация);
+		\item SELECT на таблицу Couriers (сотрудники своего магазина).
+	\end{itemize}
+
+	\item admin (Администратор)~--- полный доступ:
+	\begin{itemize}
+		\item все права на все таблицы;
+		\item управление ролями и привилегиями;
+		\item доступ к системным представлениям и логам.
+	\end{itemize}
+\end{enumerate}
+
+\section{Триггеры для контроля статусов заказов}
+
+Для обеспечения корректности переходов статусов заказов разработан триггер, который проверяет допустимость смены статуса при обновлении записи в таблице Orders.
+
+Допустимые переходы статусов:
+\begin{itemize}
+	\item pending $\rightarrow$ assembling, cancelled;
+	\item assembling $\rightarrow$ delivering, cancelled;
+	\item delivering $\rightarrow$ delivered;
+	\item delivered, cancelled — терминальные статусы (переходы запрещены).
+\end{itemize}
+
+Схема алгоритма триггера представлена на рисунке~\ref{fig:trigger}.
+
+\begin{figure}[H]
+	\centering
+	%\includegraphics[width=0.7\textwidth]{trigger.png}
+	\caption{Схема алгоритма триггера контроля статусов заказов}
+	\label{fig:trigger}
+\end{figure}
+
+Триггер реализуется на языке PL/pgSQL и срабатывает перед операцией UPDATE на таблице Orders. При попытке недопустимого перехода триггер отменяет операцию и возвращает ошибку.
+
+\section{Схема гибридного хранения данных}
+
+Для повышения производительности системы применяется гибридное хранение данных с использованием PostgreSQL в качестве основного хранилища и Redis для in-memory кеширования~\cite{Redis}.
+
+\subsection*{Структура кеша в Redis}
+
+Кеширование каталога товаров:
+\begin{itemize}
+	\item ключ: \texttt{products:\{category\_id\}:\{page\}};
+	\item значение: JSON-массив товаров категории;
+	\item время жизни (TTL): 300 секунд.
+\end{itemize}
+
+Кеширование корзины пользователя:
+\begin{itemize}
+	\item ключ: \texttt{cart:\{user\_id\}};
+	\item значение: JSON-объект с товарами корзины;
+	\item TTL: 86400 секунд (24 часа).
+\end{itemize}
+
+Кеширование информации о товаре:
+\begin{itemize}
+	\item ключ: \texttt{product:\{product\_id\}};
+	\item значение: JSON-объект с данными товара;
+	\item TTL: 600 секунд.
+\end{itemize}
+
+\subsection*{Стратегии инвалидации кеша}
+
+При изменении товара производится инвалидация ключа \texttt{product:\{prod uct\_id\}} и всех ключей категории. При изменении корзины инвалидируется ключ \texttt{cart:\{user\_id\}}. При оформлении заказа инвалидируется кеш корзины и товаров, участвующих в заказе.
+
+Схема гибридного хранения данных представлена на рисунке~\ref{fig:hybrid-storage}.
+
+\begin{figure}[H]
+	\centering
+	%\includegraphics[width=0.8\textwidth]{hybrid_storage.png}
+	\caption{Схема гибридного хранения данных (PostgreSQL + Redis)}
+	\label{fig:hybrid-storage}
+\end{figure}
+
+\section{Нормализация базы данных}
+
+Спроектированная база данных приведена к третьей нормальной форме (3НФ). Рассмотрим доказательство для основных таблиц.
+
+\subsection*{Первая нормальная форма (1НФ)}
+
+Все таблицы базы данных удовлетворяют первой нормальной форме:
+\begin{itemize}
+	\item каждое поле таблицы содержит атомарное значение (не является списком или множеством);
+	\item все строки таблиц уникальны (обеспечивается первичными ключами);
+	\item порядок строк и столбцов не имеет значения.
+\end{itemize}
+
+Например, таблица \texttt{Users} содержит атомарные поля: \texttt{id}, \texttt{email}, \texttt{password\_hash}, \texttt{full\_name}, \texttt{phone}, \texttt{role}, \texttt{created\_at}, \texttt{updated\_at}. Каждое поле содержит единственное значение.
+
+\subsection*{Вторая нормальная форма (2НФ)}
+
+База данных находится во второй нормальной форме, так как:
+\begin{itemize}
+	\item выполнена первая нормальная форма;
+	\item все неключевые атрибуты зависят от первичного ключа целиком (а не от его части).
+\end{itemize}
+
+Рассмотрим таблицу \texttt{Products}:
+\begin{itemize}
+	\item первичный ключ: \texttt{id};
+	\item неключевые атрибуты: \texttt{name}, \texttt{description}, \texttt{price}, \texttt{unit}, \texttt{stock\_quantity}, \texttt{is\_available};
+	\item все атрибуты зависят от первичного ключа \texttt{id} целиком, так как ключ состоит из одного атрибута.
+\end{itemize}
+
+Таблицы со составными первичными ключами (например, \texttt{OrderItems} с ключом \texttt{(order\_id, product\_id)}) также удовлетворяют 2НФ, так как все неключевые атрибуты (\texttt{quantity}, \texttt{price}, \texttt{subtotal}) зависят от обоих компонентов ключа.
+
+\subsection*{Третья нормальная форма (3НФ)}
+
+База данных находится в третьей нормальной форме, так как:
+\begin{itemize}
+	\item выполнена вторая нормальная форма;
+	\item все неключевые атрибуты нетранзитивно зависят от первичного ключа (отсутствуют транзитивные зависимости).
+\end{itemize}
+
+Рассмотрим таблицу \texttt{Orders}:
+\begin{itemize}
+	\item первичный ключ: \texttt{id};
+	\item внешние ключи: \texttt{user\_id}, \texttt{shop\_id}, \texttt{address\_id}, \texttt{courier\_id};
+	\item неключевые атрибуты: \texttt{status}, \texttt{delivery\_type}, \texttt{total\_amount}.
+\end{itemize}
+
+Все неключевые атрибуты зависят непосредственно от первичного ключа \texttt{id} заказа, а не от других неключевых атрибутов. Например, \texttt{status} зависит от \texttt{id}, а не от \texttt{user\_id} или \texttt{shop\_id}.
+
+Аналогично для всех остальных таблиц базы данных отсутствуют транзитивные зависимости неключевых атрибутов.
+
+\subsection*{Вывод о нормализации}
+
+Все 13 таблиц спроектированной базы данных приведены к третьей нормальной форме (3НФ), что обеспечивает:
+\begin{itemize}
+	\item отсутствие избыточности данных;
+	\item предотвращение аномалий вставки, обновления и удаления;
+	\item целостность и согласованность данных.
+\end{itemize}
+
+\section*{Вывод}
+
+В данном разделе была представлена концептуальная модель данных в виде ER-диаграммы, проведена формализация тринадцати сущностей базы данных с описанием полей и типов данных. Описаны ограничения целостности для каждой таблицы, включая первичные и внешние ключи, ограничения CHECK, UNIQUE, NOT NULL.
+
+Спроектирована ролевая модель доступа на уровне СУБД PostgreSQL с пятью ролями (guest, client, courier, manager, admin) и соответствующими привилегиями. Разработан триггер для контроля корректности переходов статусов заказов.
+
+Предложена схема гибридного хранения данных с использованием PostgreSQL и Redis для повышения производительности системы за счёт кеширования часто запрашиваемых данных (каталог товаров, корзина пользователя).
+
+Доказано, что спроектированная база данных приведена к третьей нормальной форме (3НФ), что обеспечивает отсутствие избыточности данных и предотвращает аномалии вставки, обновления и удаления.
+
+Полученные результаты служат основой для реализации базы данных и приложения, которая будет рассмотрена в технологической части работы.
+
+\clearpage

@@ -12,39 +12,6 @@
 
 <section class="page-grid">
     <article>
-        <h2>Доступные заказы</h2>
-        @if (Model.AvailableOrders.Count == 0)
-        {
-            <div class="empty-state">Нет доступных заказов.</div>
-        }
-        else
-        {
-            <div class="review-list">
-                @foreach (var order in Model.AvailableOrders)
-                {
-                    <article class="details-card">
-                        <div class="review-card__meta">
-                            <span>Заказ #@order.OrderId</span>
-                            <span>@DisplayFormats.FormatOrderStatus(order.Status)</span>
-                            <span>@order.CreatedAtUtc.ToLocalTime().ToString("g")</span>
-                        </div>
-                        <div class="details-summary">
-                            <div><strong>Магазин:</strong> @order.StoreAddress</div>
-                            <div><strong>Клиент:</strong> @order.CustomerAddress</div>
-                            <div><strong>Сумма:</strong> @DisplayFormats.FormatMoney(order.TotalCost)</div>
-                        </div>
-                        <form asp-action="Accept" method="post" class="inline-form">
-                            @Html.AntiForgeryToken()
-                            <input type="hidden" name="orderId" value="@order.OrderId" />
-                            <button type="submit" class="button button--primary">Принять заказ</button>
-                        </form>
-                    </article>
-                }
-            </div>
-        }
-    </article>
-
-    <article>
         <h2>Активные доставки</h2>
         @if (Model.ActiveOrders.Count == 0)
         {
@@ -70,6 +37,38 @@
                             @Html.AntiForgeryToken()
                             <input type="hidden" name="orderId" value="@order.OrderId" />
                             <button type="submit" class="button button--primary">Завершить доставку</button>
+                        </form>
+                    </article>
+                }
+            </div>
+        }
+    </article>
+    <article>
+        <h2>Доступные заказы</h2>
+        @if (Model.AvailableOrders.Count == 0)
+        {
+            <div class="empty-state">Нет доступных заказов.</div>
+        }
+        else
+        {
+            <div class="review-list">
+                @foreach (var order in Model.AvailableOrders)
+                {
+                    <article class="details-card">
+                        <div class="review-card__meta">
+                            <span>Заказ #@order.OrderId</span>
+                            <span>@DisplayFormats.FormatOrderStatus(order.Status)</span>
+                            <span>@order.CreatedAtUtc.ToLocalTime().ToString("g")</span>
+                        </div>
+                        <div class="details-summary">
+                            <div><strong>Магазин:</strong> @order.StoreAddress</div>
+                            <div><strong>Клиент:</strong> @order.CustomerAddress</div>
+                            <div><strong>Сумма:</strong> @DisplayFormats.FormatMoney(order.TotalCost)</div>
+                        </div>
+                        <form asp-action="Accept" method="post" class="inline-form">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="orderId" value="@order.OrderId"/>
+                            <button type="submit" class="button button--primary">Принять заказ</button>
                         </form>
                     </article>
                 }

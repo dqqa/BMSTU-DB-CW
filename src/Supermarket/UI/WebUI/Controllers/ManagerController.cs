@@ -99,6 +99,31 @@ public sealed class ManagerController : ActorAwareControllerBase
         return RedirectToAction(nameof(Orders));
     }
 
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> CompletePickup(long orderId, CancellationToken cancellationToken)
+    {
+        if (!IsActorRole(WebActorRole.Manager))
+        {
+            return Forbid();
+        }
+
+        try
+        {
+            var manager = await GetRequiredManagerProfileAsync(cancellationToken);
+            await EnsureOrderBelongsToStoreAsync(manager.StoreId, orderId, cancellationToken);
+            await _orderService.UpdateOrderStatusAsync(orderId, OrderStatus.Delivered, cancellationToken);
+            TempData["SuccessMessage"] = $"Заказ #{orderId} выдан клиенту.";
+        }
+        catch (DomainException exception)
+        {
+            _logger.LogWarning(exception, "Manager complete pickup failed. OrderId={OrderId}", orderId);
+            TempData["SuccessMessage"] = exception.Message;
+        }
+
+        return RedirectToAction(nameof(Orders));
+    }
+
     [HttpGet]
     public async Task<IActionResult> Inventory(CancellationToken cancellationToken)
     {
@@ -270,11 +295,15 @@ public sealed class ManagerController : ActorAwareControllerBase
         var products = productIds.Length == 0
             ? Array.Empty<Product>()
             : await _productService.GetProductsByIdsAsync(productIds, cancellationToken);
-        var addresses = await Task.WhenAll(addressIds.Select(id => _addressService.GetAddressByIdAsync(id, cancellationToken)));
-        var users = await Task.WhenAll(userIds.Select(id => _userService.GetUserByIdAsync(id, cancellationToken)));
+        List<Address> addresses = new();
+        foreach (var addressId in addressIds)
+        {
+            var address = await _addressService.GetAddressByIdAsync(addressId, cancellationToken);
+            addresses.Add(address);
+        }
         var productsById = products.ToDictionary(x => x.Id);
         var addressesById = addresses.ToDictionary(x => x.Id);
-        var usersById = users.ToDictionary(x => x.Id);
+        var usersById = await LoadExistingUsersByIdAsync(userIds, cancellationToken);
 
         return new ManagerOrdersPageViewModel
         {
@@ -367,10 +396,9 @@ public sealed class ManagerController : ActorAwareControllerBase
         var orders = await _managerService.GetStoreDeliveryOrdersAsync(storeId, cancellationToken);
         var store = await _storeService.GetStoreByIdAsync(storeId, cancellationToken);
         var couriers = await _staffService.GetCouriersAsync(cancellationToken);
-        var courierUsers = await Task.WhenAll(couriers.Select(x => _userService.GetUserByIdAsync(x.UserId, cancellationToken)));
-        var courierUsersById = courierUsers.ToDictionary(x => x.Id);
-        var courierLoginsByUserId = courierUsers.ToDictionary(x => x.Id, x => x.Login);
-        var courierNamesByUserId = courierUsers.ToDictionary(x => x.Id, x => x.FullName);
+        var courierUsersById = await LoadExistingUsersByIdAsync(couriers.Select(x => x.UserId), cancellationToken);
+        var courierLoginsByUserId = courierUsersById.ToDictionary(x => x.Key, x => x.Value.Login);
+        var courierNamesByUserId = courierUsersById.ToDictionary(x => x.Key, x => x.Value.FullName);
 
         return new ManagerDeliveryPageViewModel
         {
@@ -419,4 +447,26 @@ public sealed class ManagerController : ActorAwareControllerBase
             TotalCost = order.TotalCost,
             CreatedAtUtc = order.CreatedAtUtc
         };
+
+    private async Task<Dictionary<long, User>> LoadExistingUsersByIdAsync(
+        IEnumerable<long> userIds,
+        CancellationToken cancellationToken)
+    {
+        var result = new Dictionary<long, User>();
+
+        foreach (var userId in userIds.Distinct())
+        {
+            try
+            {
+                var user = await _userService.GetUserByIdAsync(userId, cancellationToken);
+                result[user.Id] = user;
+            }
+            catch (NotFoundException exception)
+            {
+                _logger.LogWarning(exception, "Manager UI skipped dangling user reference. UserId={UserId}", userId);
+            }
+        }
+
+        return result;
+    }
 }

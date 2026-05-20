@@ -1,0 +1,35 @@
+\include{00-preambula}
+
+\begin{document}
+	\includepdf[pages={1}]{title.pdf}
+	
+	\setcounter{page}{4}
+	
+	\include{01-abstract}
+	
+	\renewcommand{\contentsname}{\fontsize{22pt}{18pt}\selectfont \begin{center}СОДЕРЖАНИЕ\end{center}}
+	\renewcommand{\cftaftertoctitle}{\hfill}
+	\renewcommand{\cftbeforetoctitleskip}{-2.5em}
+	\renewcommand{\cftaftertoctitleskip}{-1.9em}
+	
+	\tableofcontents
+	
+	\include{02-intro}
+	\include{03-analytic_part}
+	\include{04-design_part_rewritten}
+	\include{05-tech_part}
+	\include{06-experimental_part}
+	\include{07-conclusion}
+	
+	%\def\bibname{\begin{center}\Large СПИСОК ИСПОЛЬЗОВАННЫХ ИСТОЧНИКОВ\end{center}}
+	\addcontentsline{toc}{chapter}{СПИСОК ИСПОЛЬЗОВАННЫХ ИСТОЧНИКОВ}
+
+	\renewcommand{\bibname}{%
+		\vspace{-1.45\baselineskip}% Сдвигаем вверх
+		\begin{center}\Large\bfseries СПИСОК ИСПОЛЬЗОВАННЫХ ИСТОЧНИКОВ\end{center}%
+		\vspace{-1.3\baselineskip}% Корректируем отступ после заголовка
+	}
+	
+	\include{08-links}
+	\include{09-additions}
+\end{document}

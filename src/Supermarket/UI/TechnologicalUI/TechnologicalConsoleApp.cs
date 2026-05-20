@@ -1680,8 +1680,9 @@ public sealed class TechnologicalConsoleApp
         var login = ReadRequiredString("Логин пользователя");
         var user = await _staffService.GetUserProfileByLoginAsync(login, cancellationToken);
 
-        Console.WriteLine($"Id={user.UserId} | {user.FullName} | role={user.Role}");
+        Console.WriteLine($"Id={user.UserId} | {user.FullName} | role={user.ActorRole}");
         Console.WriteLine($"Email={user.Email} | phone={user.Phone ?? "-"}");
+        Console.WriteLine($"System role={user.Role}");
         Console.WriteLine($"Manager profile: {(user.ManagerId is null ? "нет" : $"managerId={user.ManagerId}, storeId={user.ManagerStoreId}")}");
         Console.WriteLine($"Courier profile: {(user.CourierId is null ? "нет" : $"courierId={user.CourierId}")}");
     }

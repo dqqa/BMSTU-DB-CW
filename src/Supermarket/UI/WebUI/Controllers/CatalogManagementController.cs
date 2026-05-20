@@ -346,8 +346,9 @@ public sealed class CatalogManagementController : ActorAwareControllerBase
         try
         {
             var details = await _reviewService.GetProductDetailsAsync(productId.Value, cancellationToken);
-            var reviewAuthors = await Task.WhenAll(details.Reviews.Select(x => x.UserId).Distinct().Select(id => _userService.GetUserByIdAsync(id, cancellationToken)));
-            var reviewAuthorsById = reviewAuthors.ToDictionary(x => x.Id);
+            var reviewAuthorsById = await LoadExistingUsersByIdAsync(
+                details.Reviews.Select(x => x.UserId),
+                cancellationToken);
             return new ModerationReviewsPageViewModel
             {
                 SearchQuery = normalizedQuery,
@@ -486,4 +487,26 @@ public sealed class CatalogManagementController : ActorAwareControllerBase
             DateTimeKind.Local => value.ToUniversalTime(),
             _ => DateTime.SpecifyKind(value, DateTimeKind.Local).ToUniversalTime()
         };
+
+    private async Task<Dictionary<long, User>> LoadExistingUsersByIdAsync(
+        IEnumerable<long> userIds,
+        CancellationToken cancellationToken)
+    {
+        var result = new Dictionary<long, User>();
+
+        foreach (var userId in userIds.Distinct())
+        {
+            try
+            {
+                var user = await _userService.GetUserByIdAsync(userId, cancellationToken);
+                result[user.Id] = user;
+            }
+            catch (NotFoundException exception)
+            {
+                _logger.LogWarning(exception, "Reviews moderation skipped dangling review author. UserId={UserId}", userId);
+            }
+        }
+
+        return result;
+    }
 }

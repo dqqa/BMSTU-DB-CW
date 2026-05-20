@@ -74,29 +74,49 @@
             }
         </div>
 
-        <div class="form-actions staff-actions">
-            @foreach (var role in Enum.GetValues<Supermarket.WebUI.Models.Admin.StaffTargetRole>())
-            {
-                <form asp-action="UpdateRole" method="post" class="inline-form">
-                    @Html.AntiForgeryToken()
-                    <input type="hidden" name="UserId" value="@Model.FoundUser.UserId" />
-                    <input type="hidden" name="Login" value="@Model.SearchLogin" />
-                    <input type="hidden" name="ManagersStoreId" value="@Model.SelectedManagersStoreId" />
-                    <input type="hidden" name="TargetRole" value="@role" />
-                    @if (role == Supermarket.WebUI.Models.Admin.StaffTargetRole.Manager)
-                    {
-                        <select name="StoreId" class="input">
-                            @foreach (var store in Model.Stores)
+        <div class="staff-role-actions">
+            <form asp-action="UpdateRole" method="post" class="staff-role-manager">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="UserId" value="@Model.FoundUser.UserId" />
+                <input type="hidden" name="Login" value="@Model.SearchLogin" />
+                <input type="hidden" name="ManagersStoreId" value="@Model.SelectedManagersStoreId" />
+                <input type="hidden" name="TargetRole" value="@Supermarket.WebUI.Models.Admin.StaffTargetRole.Manager" />
+                <label class="muted" for="manager-store-id">Магазин менеджера</label>
+                <div class="staff-role-manager__controls">
+                    <select id="manager-store-id" name="StoreId" class="input">
+                        @foreach (var store in Model.Stores)
+                        {
+                            if (store.StoreId == (Model.FoundUser.ManagerStoreId ?? Model.SelectedManagersStoreId))
                             {
-                                <option value="@store.StoreId" selected="@(store.StoreId == (Model.FoundUser.ManagerStoreId ?? Model.SelectedManagersStoreId))">
+                                <option value="@store.StoreId" selected>
                                     @store.Address
                                 </option>
                             }
-                        </select>
-                    }
-                    <button type="submit" class="button button--ghost">@DisplayFormats.FormatRole(role.ToString())</button>
-                </form>
-            }
+                            else
+                            {
+                                <option value="@store.StoreId">
+                                    @store.Address
+                                </option>
+                            }
+                        }
+                    </select>
+                    <button type="submit" class="button button--ghost">@DisplayFormats.FormatRole(Supermarket.WebUI.Models.Admin.StaffTargetRole.Manager.ToString())</button>
+                </div>
+            </form>
+
+            <div class="staff-role-grid">
+                @foreach (var role in Enum.GetValues<Supermarket.WebUI.Models.Admin.StaffTargetRole>().Where(x => x != Supermarket.WebUI.Models.Admin.StaffTargetRole.Manager))
+                {
+                    <form asp-action="UpdateRole" method="post" class="staff-role-grid__item">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="UserId" value="@Model.FoundUser.UserId" />
+                        <input type="hidden" name="Login" value="@Model.SearchLogin" />
+                        <input type="hidden" name="ManagersStoreId" value="@Model.SelectedManagersStoreId" />
+                        <input type="hidden" name="TargetRole" value="@role" />
+                        <button type="submit" class="button button--ghost">@DisplayFormats.FormatRole(role.ToString())</button>
+                    </form>
+                }
+            </div>
         </div>
     </section>
 }
@@ -109,7 +129,14 @@
             <select name="managersStoreId" class="input">
                 @foreach (var store in Model.Stores)
                 {
-                    <option value="@store.StoreId" selected="@(store.StoreId == Model.SelectedManagersStoreId)">@store.Address</option>
+                    if (store.StoreId == Model.SelectedManagersStoreId)
+                    {
+                        <option value="@store.StoreId" selected>@store.Address</option>
+                    }
+                    else
+                    {
+                        <option value="@store.StoreId">@store.Address</option>
+                    }
                 }
             </select>
             <button type="submit" class="button button--primary">Показать</button>

@@ -15,6 +15,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Supermarket.IntegrationTest
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Supermarket.WebUI", "Supermarket\UI\WebUI\Supermarket.WebUI.csproj", "{3644DA5C-4544-4685-B886-7F64A314DCDD}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Supermarket.Benchmarks", "Supermarket\Benchmarks\Supermarket.Benchmarks.csproj", "{F7127367-F522-405C-9E32-48AA974685D7}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -97,6 +99,18 @@ Global
 		{3644DA5C-4544-4685-B886-7F64A314DCDD}.Release|x64.Build.0 = Release|Any CPU
 		{3644DA5C-4544-4685-B886-7F64A314DCDD}.Release|x86.ActiveCfg = Release|Any CPU
 		{3644DA5C-4544-4685-B886-7F64A314DCDD}.Release|x86.Build.0 = Release|Any CPU
+		{F7127367-F522-405C-9E32-48AA974685D7}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{F7127367-F522-405C-9E32-48AA974685D7}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{F7127367-F522-405C-9E32-48AA974685D7}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{F7127367-F522-405C-9E32-48AA974685D7}.Debug|x64.Build.0 = Debug|Any CPU
+		{F7127367-F522-405C-9E32-48AA974685D7}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{F7127367-F522-405C-9E32-48AA974685D7}.Debug|x86.Build.0 = Debug|Any CPU
+		{F7127367-F522-405C-9E32-48AA974685D7}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{F7127367-F522-405C-9E32-48AA974685D7}.Release|Any CPU.Build.0 = Release|Any CPU
+		{F7127367-F522-405C-9E32-48AA974685D7}.Release|x64.ActiveCfg = Release|Any CPU
+		{F7127367-F522-405C-9E32-48AA974685D7}.Release|x64.Build.0 = Release|Any CPU
+		{F7127367-F522-405C-9E32-48AA974685D7}.Release|x86.ActiveCfg = Release|Any CPU
+		{F7127367-F522-405C-9E32-48AA974685D7}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

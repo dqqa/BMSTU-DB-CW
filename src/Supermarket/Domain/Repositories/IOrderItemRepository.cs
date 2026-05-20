@@ -8,6 +8,10 @@ public interface IOrderItemRepository
 
     Task<IReadOnlyCollection<OrderItem>> GetByOrderIdAsync(long orderId, CancellationToken cancellationToken = default);
 
+    Task<IReadOnlyCollection<OrderItem>> GetByOrderIdsAsync(
+        IReadOnlyCollection<long> orderIds,
+        CancellationToken cancellationToken = default);
+
     Task<OrderItem> AddAsync(OrderItem item, CancellationToken cancellationToken = default);
 
     Task UpdateAsync(OrderItem item, CancellationToken cancellationToken = default);

@@ -3,6 +3,7 @@
   <Project Path="Supermarket.UnitTests/Supermarket.UnitTests.csproj" />
   <Project Path="Supermarket/Domain/Supermarket.Domain.csproj" />
   <Project Path="Supermarket/Infrastructure/Supermarket.Infrastructure.csproj" />
+  <Project Path="Supermarket/Benchmarks/Supermarket.Benchmarks.csproj" />
   <Project Path="Supermarket/UI/TechnologicalUI/Supermarket.TechnologicalUI.csproj" />
   <Project Path="Supermarket/UI/WebUI/Supermarket.WebUI.csproj" />
 </Solution>

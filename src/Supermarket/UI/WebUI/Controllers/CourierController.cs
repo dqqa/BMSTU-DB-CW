@@ -33,13 +33,23 @@ public sealed class CourierController : ActorAwareControllerBase
         }
 
         var courier = await GetRequiredCourierProfileAsync(cancellationToken);
-        var user = await _userService.GetUserByIdAsync(courier.UserId, cancellationToken);
         var available = await _courierService.GetAvailableDeliveryOrdersAsync(cancellationToken);
         var active = await _courierService.GetActiveDeliveryOrdersAsync(courier.Id, cancellationToken);
+        var courierDisplayName = $"Курьер #{courier.Id}";
+
+        try
+        {
+            var user = await _userService.GetUserByIdAsync(courier.UserId, cancellationToken);
+            courierDisplayName = $"{user.FullName} ({user.Login})";
+        }
+        catch (NotFoundException exception)
+        {
+            _logger.LogWarning(exception, "Courier dashboard skipped missing courier user. CourierId={CourierId}; UserId={UserId}", courier.Id, courier.UserId);
+        }
 
         return View(new CourierDashboardViewModel
         {
-            CourierDisplayName = $"{user.FullName} ({user.Login})",
+            CourierDisplayName = courierDisplayName,
             AvailableOrders = available.Select(Map).ToArray(),
             ActiveOrders = active.Select(Map).ToArray()
         });

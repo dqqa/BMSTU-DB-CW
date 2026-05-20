@@ -13,6 +13,7 @@ public sealed record UserProfileDto(
     string FullName,
     string Email,
     string Login,
+    ActorRole ActorRole,
     UserRole Role,
     string? Phone,
     long? ManagerId,

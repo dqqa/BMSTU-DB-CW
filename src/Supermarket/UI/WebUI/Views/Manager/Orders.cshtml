@@ -55,6 +55,15 @@ else
                         <button type="submit" class="button button--primary">Начать сборку</button>
                     </form>
                 }
+                else if (string.Equals(order.Status, OrderStatus.Preparing.ToString(), StringComparison.Ordinal)
+                    && string.Equals(order.DeliveryType, "Pickup", StringComparison.Ordinal))
+                {
+                    <form asp-action="CompletePickup" method="post" class="inline-form">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="orderId" value="@order.OrderId" />
+                        <button type="submit" class="button button--primary">Выдать заказ</button>
+                    </form>
+                }
             </article>
         }
     </div>
