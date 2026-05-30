@@ -1,4 +1,4 @@
-\documentclass[a4paper, 12pt]{extreport}
+\documentclass[a4paper, 14pt]{extreport}
 
 \usepackage[T2A]{fontenc}
 \usepackage[utf8]{inputenc}
@@ -29,6 +29,7 @@
 
 \usepackage[figure,table]{totalcount}
 \usepackage{lastpage}
+\usepackage{pdflscape}
 
 \setlist{nosep}
 
@@ -46,7 +47,8 @@
 \newcommand{\append}[1]{%
 	\stepcounter{appendixcounter}%
 	\setcounter{chapter}{\value{appendixcounter}}%
-	\renewcommand{\thechapter}{\Asbuk{chapter}}% ← КИРИЛЛИЦА: А, Б, В…
+	\setcounter{lstlisting}{0}%
+	\renewcommand{\thechapter}{\Asbuk{chapter}}%
 	\counterwithin{lstlisting}{chapter}%
 	\begin{center}
 		\LARGE\bfseries{#1}
@@ -100,8 +102,8 @@
 
 %\renewcommand{\cftchapfont}{\fontsize{12pt}{14pt}\selectfont}
 %\renewcommand{\cftchappagefont}{\fontsize{12pt}{14pt}\selectfont}
-\renewcommand{\cftsecfont}{\fontsize{12pt}{14pt}\selectfont}
-\renewcommand{\cftsecpagefont}{\fontsize{12pt}{14pt}\selectfont}
+\renewcommand{\cftsecfont}{\fontsize{14pt}{16pt}\selectfont}
+\renewcommand{\cftsecpagefont}{\fontsize{14pt}{16pt}\selectfont}
 %\renewcommand{\cftsubsecfont}{\fontsize{12pt}{14pt}\selectfont}
 %\renewcommand{\cftsubsecpagefont}{\fontsize{12pt}{14pt}\selectfont}
 

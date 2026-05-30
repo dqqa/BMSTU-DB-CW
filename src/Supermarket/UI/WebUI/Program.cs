@@ -10,8 +10,10 @@ using Supermarket.WebUI.Authentication;
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.Logging.ClearProviders();
 builder.Logging.AddSupermarketFileLogging(builder.Configuration.GetSection(FileLoggingOptions.SectionName));
-builder.Logging.AddFilter("Microsoft.EntityFrameworkCore.Database.Command", LogLevel.Warning);
+// builder.Logging.AddFilter("Microsoft.EntityFrameworkCore.Database.Command", LogLevel.Warning);
+builder.Logging.SetMinimumLevel(LogLevel.Error);
 
 var jwtSection = builder.Configuration.GetSection(JwtOptions.SectionName);
 var jwtOptions = new JwtOptions
